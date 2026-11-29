@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getLevelOptions } from "@/lib/lookups";
 import { todayISO } from "@/lib/plan";
-import { MODE_LABEL } from "@/lib/practice/session";
+import { sessionLabel } from "@/lib/practice/session";
 import { QUESTION_TYPE_LABEL, type QuestionType } from "@/lib/questions/types";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -164,7 +164,7 @@ async function ReviewLoader({ searchParams }: Pick<PageProps<"/review">, "search
               Tiếp tục phiên đang làm
             </h2>
             <p className="text-subheadline text-muted-foreground">
-              {resumeLabel(inProgress.attempt_type, inProgress.config)}
+              {sessionLabel(inProgress.attempt_type, inProgress.config)}
               {typeof (inProgress.config as { level_id?: unknown })?.level_id === "number" &&
                 ` · ${levelName((inProgress.config as { level_id: number }).level_id)}`}
               {` · đã làm ${inProgressAnswered.count ?? 0} / ${inProgress.question_ids.length} câu`}
@@ -234,15 +234,6 @@ async function ReviewLoader({ searchParams }: Pick<PageProps<"/review">, "search
       </section>
     </>
   );
-}
-
-/** Tên phiên đang dở: luyện một dạng câu thì ghi tên dạng câu, còn lại ghi chế độ */
-function resumeLabel(mode: string, config: unknown): string {
-  const types = (config as { question_types?: unknown } | null)?.question_types;
-  if (mode === "practice" && Array.isArray(types) && types.length === 1 && types[0] in QUESTION_TYPE_LABEL) {
-    return QUESTION_TYPE_LABEL[types[0] as QuestionType];
-  }
-  return MODE_LABEL[mode] ?? "Luyện tập";
 }
 
 function ShortcutCard({

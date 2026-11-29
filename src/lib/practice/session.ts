@@ -2,6 +2,7 @@
 // Hàm thuần: không gọi database. Không import "@/…" để bài test chạy trực tiếp được.
 import {
   isQuestionType,
+  QUESTION_TYPE_LABEL,
   type QuestionAnswer,
   type QuestionForView,
   type Skill,
@@ -18,6 +19,15 @@ export const MODE_LABEL: Record<string, string> = {
   exam: "Thi thử",
   lesson: "Bài học",
 };
+
+/** Tên một phiên đang làm dở: luyện một dạng câu thì ghi tên dạng câu, còn lại ghi chế độ */
+export function sessionLabel(mode: string, config: unknown): string {
+  const types = (config as { question_types?: unknown } | null)?.question_types;
+  if (mode === "practice" && Array.isArray(types) && types.length === 1 && isQuestionType(types[0])) {
+    return QUESTION_TYPE_LABEL[types[0]];
+  }
+  return MODE_LABEL[mode] ?? "Luyện tập";
+}
 
 /** Tham số gửi cho start_attempt (đều không bắt buộc) */
 export type SessionConfig = {

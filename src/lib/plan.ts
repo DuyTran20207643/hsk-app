@@ -109,3 +109,42 @@ export function computeStudyPlan(input: {
     tooDense: minutesNeeded > dailyMinutes,
   };
 }
+
+/** Thẻ đếm ngược trên trang chủ chuyển sang cảnh báo khi còn từ 7 ngày trở xuống */
+export const URGENT_DAYS_LEFT = 7;
+
+export type RoadmapProgress = {
+  /** Số ngày còn lại đến ngày thi (âm nếu đã qua ngày thi) */
+  daysLeft: number;
+  /** Tổng số ngày của lộ trình: từ ngày đặt mục tiêu đến ngày thi */
+  totalDays: number;
+  /** Hôm nay là ngày thứ mấy của lộ trình (1 … totalDays) */
+  dayNumber: number;
+  /** Phần lộ trình đã đi qua (0–1), dùng cho thanh tiến độ */
+  fraction: number;
+  urgent: boolean;
+};
+
+/** Vị trí của hôm nay trên lộ trình (ngày đặt mục tiêu → ngày thi) */
+export function roadmapProgress(startISO: string, examISO: string, today: string): RoadmapProgress {
+  const totalDays = Math.max(daysBetween(startISO, examISO), 1);
+  const dayNumber = Math.min(Math.max(daysBetween(startISO, today) + 1, 1), totalDays);
+  const daysLeft = daysBetween(today, examISO);
+  return {
+    daysLeft,
+    totalDays,
+    dayNumber,
+    fraction: dayNumber / totalDays,
+    urgent: daysLeft <= URGENT_DAYS_LEFT,
+  };
+}
+
+/** "Thứ Ba, 24 tháng 11" theo giờ Việt Nam */
+export function formatWeekdayVN(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("vi-VN", {
+    timeZone: APP_TIME_ZONE,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(now);
+}

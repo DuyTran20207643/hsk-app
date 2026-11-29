@@ -10,6 +10,21 @@ export type WeaknessLabel = { kind: string; name: string };
 
 const KIND_LABEL = { type: "Dạng câu", topic: "Chủ đề", grammar: "Ngữ pháp" } as const;
 
+/** Tên một nhóm khi đã có sẵn tên chủ đề / ngữ pháp (không hỏi database) */
+export function weaknessLabel(
+  target: WeaknessTarget,
+  topicName: ReadonlyMap<number, string>,
+  grammarName: ReadonlyMap<number, string>,
+): WeaknessLabel {
+  const name =
+    target.kind === "type"
+      ? QUESTION_TYPE_LABEL[target.value]
+      : target.kind === "topic"
+        ? (topicName.get(target.value) ?? "Một chủ đề")
+        : (grammarName.get(target.value) ?? "Một điểm ngữ pháp");
+  return { kind: KIND_LABEL[target.kind], name };
+}
+
 /** Tên của các nhóm, theo khóa ("topic:3" → { kind: "Chủ đề", name: "Đi lại" }) */
 export async function loadWeaknessLabels(
   supabase: ServerClient,
@@ -27,14 +42,6 @@ export async function loadWeaknessLabels(
   const grammarName = new Map((grammar.data ?? []).map((g) => [g.id, g.title]));
 
   const out = new Map<string, WeaknessLabel>();
-  for (const t of targets) {
-    const name =
-      t.kind === "type"
-        ? QUESTION_TYPE_LABEL[t.value]
-        : t.kind === "topic"
-          ? (topicName.get(t.value) ?? "Một chủ đề")
-          : (grammarName.get(t.value) ?? "Một điểm ngữ pháp");
-    out.set(`${t.kind}:${t.value}`, { kind: KIND_LABEL[t.kind], name });
-  }
+  for (const t of targets) out.set(`${t.kind}:${t.value}`, weaknessLabel(t, topicName, grammarName));
   return out;
 }
