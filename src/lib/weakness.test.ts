@@ -54,6 +54,27 @@ describe("weakness: câu tính là sai", () => {
   });
 });
 
+describe("weakness: đặt câu tự đánh giá", () => {
+  test("máy chấm đạt nhưng học viên tự đánh giá Chưa đúng thì tính là sai", () => {
+    assert.equal(countsAsWrong({ isCorrect: true, isFlagged: false, selfAssessment: false }), true);
+    assert.equal(countsAsWrong({ isCorrect: true, isFlagged: false, selfAssessment: true }), false);
+    assert.equal(countsAsWrong({ isCorrect: true, isFlagged: false, selfAssessment: null }), false);
+    // Tự đánh giá "Câu của tôi đúng" không biến câu máy chấm sai thành đúng
+    assert.equal(countsAsWrong({ isCorrect: false, isFlagged: false, selfAssessment: true }), true);
+    const records = [...many(3, { questionType: "writing_sentence" }), ...many(2, { questionType: "writing_sentence", selfAssessment: false })];
+    assert.equal(typeGroup(records, "writing_sentence")?.isWeak, true);
+  });
+
+  test("đọc self_assessment từ database", () => {
+    const question = { level_id: 3, question_type: "writing_sentence", topic_id: null, grammar_point_id: null };
+    const [r] = toAnswerRecords([
+      { is_correct: true, is_flagged: false, self_assessment: false, answered_at: daysAgo(1), attempts: { status: "in_progress", config: {} }, questions: question },
+    ]);
+    assert.equal(r.selfAssessment, false);
+    assert.equal(countsAsWrong(r), true);
+  });
+});
+
 describe("weakness: ngưỡng 5 câu", () => {
   test("4 câu sai cả 4 vẫn chưa phải điểm yếu", () => {
     const g = typeGroup(many(4, { isCorrect: false }), "vocab_meaning");
@@ -182,6 +203,7 @@ describe("weakness: đọc dữ liệu từ database", () => {
       answeredAt: daysAgo(1),
       isCorrect: true,
       isFlagged: false,
+      selfAssessment: null,
       levelId: 3,
       questionType: "writing_hanzi",
       topicId: 4,

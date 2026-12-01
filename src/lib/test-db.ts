@@ -22,6 +22,7 @@ const MIGRATIONS = [
   "0008_question_images_storage.sql",
   "0009_practice_sessions.sql",
   "0010_review_modes.sql",
+  "0011_hsk3_v3.sql",
 ];
 
 const SUPABASE_STUB = `

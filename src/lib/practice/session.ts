@@ -59,6 +59,8 @@ export type AnswerResult = {
   userAnswer: UserResponse | null;
   isFlagged: boolean;
   isCorrect: boolean | null;
+  /** Đặt câu: học viên tự đánh giá sau khi xem câu mẫu (null = chưa đánh giá). Không đổi isCorrect. */
+  selfAssessment: boolean | null;
   answer: QuestionAnswer | null;
   explanation: string | null;
   /** Chỉ có ngay sau khi nộp (không lưu lại khi mở lại phiên) */
@@ -115,6 +117,7 @@ export function toAnswerResult(raw: unknown): AnswerResult | null {
     userAnswer: toUserResponse(raw.user_answer),
     isFlagged: raw.is_flagged === true,
     isCorrect: typeof raw.is_correct === "boolean" ? raw.is_correct : null,
+    selfAssessment: typeof raw.self_assessment === "boolean" ? raw.self_assessment : null,
     answer: isObject(raw.answer) ? (raw.answer as QuestionAnswer) : null,
     explanation: str(raw.explanation),
     srs: toSrsReschedule(raw.srs),

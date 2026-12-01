@@ -19,6 +19,7 @@ import {
   PICTURE_COUNT,
   QUESTION_TYPE_LABEL,
   QUESTION_TYPES,
+  SAMPLE_RANGE,
   TOKEN_RANGE,
   type QuestionForView,
   type QuestionType,
@@ -362,7 +363,8 @@ export function QuestionSheet(props: Props) {
           {/* Nội dung theo dạng câu */}
           <FormGroup>
             {(type === "vocab_meaning" || type === "grammar_fill" || type === "reading_match" ||
-              type === "reading_fill_blank" || type === "listening_true_false" || type === "writing_hanzi") && (
+              type === "reading_fill_blank" || type === "listening_true_false" || type === "writing_hanzi" ||
+              type === "writing_sentence") && (
               <FormRow label={STEM_LABEL[type]} htmlFor={`${id}-stem`} error={errors.stem} errorId={errorId("stem")}>
                 <input
                   id={`${id}-stem`}
@@ -377,9 +379,9 @@ export function QuestionSheet(props: Props) {
                 />
               </FormRow>
             )}
-            {(type === "vocab_meaning" || type === "grammar_fill") && (
+            {(type === "vocab_meaning" || type === "grammar_fill" || type === "writing_sentence") && (
               <FormRow
-                label={type === "vocab_meaning" ? "Pinyin" : "Pinyin (tùy chọn)"}
+                label={type === "vocab_meaning" ? "Pinyin" : type === "writing_sentence" ? "Pinyin gợi ý (tùy chọn)" : "Pinyin (tùy chọn)"}
                 htmlFor={`${id}-pinyin`}
                 error={errors.pinyin}
                 errorId={errorId("pinyin")}
@@ -388,7 +390,7 @@ export function QuestionSheet(props: Props) {
                   id={`${id}-pinyin`}
                   value={fields.pinyin}
                   onChange={(e) => updateFields({ pinyin: e.target.value })}
-                  placeholder="jīchǎng hoặc ji1 chang3"
+                  placeholder={type === "writing_sentence" ? "yǐjīng hoặc yi3 jing1" : "jīchǎng hoặc ji1 chang3"}
                   maxLength={QUESTION_LIMITS.pinyin}
                   autoComplete="off"
                   spellCheck={false}
@@ -454,6 +456,15 @@ export function QuestionSheet(props: Props) {
                   {...invalid("answer")}
                 />
               </FormRow>
+            )}
+            {type === "writing_sentence" && (
+              <SampleEditor
+                id={id}
+                samples={fields.samples}
+                error={errors.answer}
+                errorId={errorId("answer")}
+                onChange={(samples) => updateFields({ samples })}
+              />
             )}
             {type === "listening_true_false" && (
               <div className="flex flex-col px-4 py-1.5">
@@ -661,6 +672,7 @@ const STEM_LABEL: Partial<Record<QuestionType, string>> = {
   reading_fill_blank: "Câu có chỗ trống",
   listening_true_false: "Câu nhận định",
   writing_hanzi: "Đề bài",
+  writing_sentence: "Từ cho sẵn",
 };
 
 const STEM_PLACEHOLDER: Partial<Record<QuestionType, string>> = {
@@ -670,6 +682,7 @@ const STEM_PLACEHOLDER: Partial<Record<QuestionType, string>> = {
   reading_fill_blank: "我想＿一杯茶。 (gõ _ cho chỗ trống)",
   listening_true_false: "他今天不上班。",
   writing_hanzi: "fēi（ ）机",
+  writing_sentence: "已经",
 };
 
 function OptionsEditor({
@@ -815,6 +828,56 @@ function TokenEditor({
           </Button>
         )}
       </div>
+      {error && (
+        <p id={errorId} className="text-footnote text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Đặt câu: 1–3 câu mẫu (học viên xem sau khi nộp). Mỗi câu mẫu phải tự đạt quy tắc chấm BR19.
+function SampleEditor({
+  id,
+  samples,
+  error,
+  errorId,
+  onChange,
+}: {
+  id: string;
+  samples: string[];
+  error?: string;
+  errorId: string;
+  onChange: (samples: string[]) => void;
+}) {
+  const [min, max] = SAMPLE_RANGE;
+  const rows = Array.from({ length: max }, (_, i) => samples[i] ?? "");
+  return (
+    <div className="flex flex-col gap-2 px-4 py-2">
+      <span className="text-body" id={`${id}-samples`}>
+        Câu mẫu ({min}–{max})
+      </span>
+      <div role="group" aria-labelledby={`${id}-samples`} className="flex flex-col gap-2">
+        {rows.map((sample, i) => (
+          <input
+            key={i}
+            aria-label={`Câu mẫu ${i + 1}${i < min ? "" : " (tùy chọn)"}`}
+            lang="zh-CN"
+            value={sample}
+            onChange={(e) => onChange(rows.map((t, j) => (j === i ? e.target.value : t)))}
+            placeholder={i === 0 ? "我已经吃饭了。" : "Tùy chọn"}
+            maxLength={QUESTION_LIMITS.answerText}
+            autoComplete="off"
+            className="min-h-11 rounded-lg bg-muted px-3 font-hanzi text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : `${id}-samples-hint`}
+          />
+        ))}
+      </div>
+      <p id={`${id}-samples-hint`} className="text-footnote text-muted-foreground">
+        Mỗi câu mẫu cần có từ cho sẵn, chỉ gồm chữ Hán và dấu câu, ít nhất 5 chữ Hán (giống cách chấm câu của học viên).
+      </p>
       {error && (
         <p id={errorId} className="text-footnote text-destructive">
           {error}

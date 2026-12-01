@@ -10,11 +10,12 @@ import {
   type QuestionType,
   type UserResponse,
 } from "@/lib/questions/types";
+import { MIN_SENTENCE_HANZI, sentenceProblems, sentenceProblemText } from "@/lib/questions/sentence-rule";
 import { tokenDisplayOrder } from "@/lib/questions/token-order";
 import { TTS_UNAVAILABLE_MESSAGE, useChineseSpeech } from "@/lib/tts";
 import { cn } from "@/lib/utils";
 
-// Thành phần hiển thị câu hỏi DÙNG CHUNG cho cả 11 dạng: trang quản trị (xem trước),
+// Thành phần hiển thị câu hỏi DÙNG CHUNG cho cả 12 dạng: trang quản trị (xem trước),
 // luyện tập, ôn tổng hợp, thi thử. Chỉ hiển thị và thu câu trả lời của học viên (response);
 // KHÔNG chấm điểm. Bên gọi tự chấm (src/lib/questions/grade.ts, ở máy chủ khi thi thật)
 // rồi truyền kết quả qua `feedback` nếu muốn hiện đúng / sai.
@@ -25,12 +26,13 @@ export const QUESTION_INSTRUCTION: Record<QuestionType, string> = {
   listening_picture: "Nghe rồi chọn tranh phù hợp",
   listening_true_false: "Nghe rồi cho biết câu dưới đây đúng hay sai",
   listening_short_dialogue: "Nghe đoạn hội thoại rồi trả lời câu hỏi",
-  listening_long_dialogue: "Nghe đoạn hội thoại rồi trả lời câu hỏi",
+  listening_long_dialogue: "Nghe đoạn nói ngắn rồi trả lời câu hỏi",
   reading_match: "Chọn câu phù hợp với câu đã cho",
   reading_fill_blank: "Chọn từ thích hợp điền vào chỗ trống",
   reading_comprehension: "Đọc đoạn văn rồi trả lời câu hỏi",
   writing_order: "Bấm các cụm theo đúng thứ tự để ghép thành câu",
   writing_hanzi: "Viết chữ Hán còn thiếu",
+  writing_sentence: "Đặt một câu có từ cho sẵn",
 };
 
 export type QuestionFeedback = { correct: boolean; answer: QuestionAnswer };
@@ -314,6 +316,71 @@ export function QuestionView({ question, response, onResponseChange, disabled, f
                 {feedback.answer.text}
               </span>
             </p>
+          )}
+        </>
+      );
+      break;
+    }
+    case "writing_sentence": {
+      const text = response && "text" in response ? response.text : "";
+      const { word, pinyin } = question.content;
+      // Lý do chưa đạt: quy tắc BR19 công khai, tính lại được ở trình duyệt từ từ cho sẵn và câu của học viên
+      const problems = feedback && !feedback.correct ? sentenceProblems(word, text) : [];
+      const samples = feedback && "samples" in feedback.answer ? feedback.answer.samples : [];
+      body = (
+        <>
+          <div className="flex flex-col items-center gap-1 py-2">
+            {pinyin && <span className="font-hanzi text-body text-muted-foreground">{pinyin}</span>}
+            <span lang="zh-CN" className="font-hanzi text-[3rem] leading-tight font-semibold">
+              {word}
+            </span>
+          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-subheadline text-muted-foreground">Câu của bạn</span>
+            <textarea
+              lang="zh-CN"
+              value={text}
+              readOnly={locked}
+              onChange={(e) => set(e.target.value ? { text: e.target.value } : null)}
+              rows={2}
+              maxLength={200}
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby={`sentence-rule-${word}`}
+              className={cn(
+                "min-h-20 resize-y rounded-xl bg-muted px-4 py-3 font-hanzi text-title3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                feedback && (feedback.correct ? "bg-green-fill" : "bg-red-fill"),
+              )}
+            />
+          </label>
+          <p id={`sentence-rule-${word}`} className="text-footnote text-muted-foreground">
+            Câu cần có từ{" "}
+            <span lang="zh-CN" className="font-hanzi">
+              {word}
+            </span>
+            , chỉ gồm chữ Hán và dấu câu, ít nhất {MIN_SENTENCE_HANZI} chữ Hán. Bạn gõ chữ Hán bằng bộ gõ pinyin của máy.
+          </p>
+          {problems.length > 0 && (
+            <ul className="flex flex-col gap-1 text-subheadline text-destructive">
+              {problems.map((p) => (
+                <li key={p} className="flex items-start gap-2">
+                  <CircleX className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {sentenceProblemText(p, word)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {samples.length > 0 && (
+            <div className="flex flex-col gap-1.5 rounded-xl bg-muted px-4 py-3">
+              <p className="text-footnote font-semibold tracking-wide text-muted-foreground uppercase">Câu mẫu</p>
+              <ul className="flex flex-col gap-1">
+                {samples.map((sample, i) => (
+                  <li key={i} lang="zh-CN" className="font-hanzi text-title3">
+                    {sample}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </>
       );

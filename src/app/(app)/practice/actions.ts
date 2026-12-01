@@ -1,15 +1,15 @@
 "use server";
 
 // Các thao tác của bộ máy phiên làm bài. Chạy ở máy chủ bằng phiên đăng nhập của học viên
-// và chỉ gọi các hàm SQL security definer ở migration 0009 / 0010 (start_attempt, submit_answer,
-// finish_attempt). Việc chọn câu, kiểm tra quyền, chấm điểm và lưu đều nằm trong database;
+// và chỉ gọi các hàm SQL security definer ở migration 0009 / 0010 / 0011 (start_attempt, submit_answer,
+// finish_attempt, self_assess_answer). Việc chọn câu, kiểm tra quyền, chấm điểm và lưu đều nằm trong database;
 // đáp án không bao giờ đi qua trình duyệt trước khi học viên nộp câu đó.
 // KHÔNG dùng service_role key.
 
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ATTEMPT_MODES, toAnswerResult, type AnswerResult, type AttemptMode, type SessionConfig } from "@/lib/practice/session";
-import { isQuestionType } from "@/lib/questions/types";
+import { isQuestionType, QUESTION_TYPES } from "@/lib/questions/types";
 import { createClient } from "@/lib/supabase/server";
 import {
   analyzeWeaknesses,
@@ -47,7 +47,7 @@ function cleanConfig(config: unknown): SessionConfig {
   if (Number.isInteger(raw.grammar_point_id)) out.grammar_point_id = raw.grammar_point_id as number;
   if (Number.isInteger(raw.count)) out.count = raw.count as number;
   if (Array.isArray(raw.question_types)) {
-    out.question_types = raw.question_types.filter((t): t is string => typeof t === "string").slice(0, 11);
+    out.question_types = raw.question_types.filter((t): t is string => typeof t === "string").slice(0, QUESTION_TYPES.length);
   }
   if (typeof raw.tag === "string") out.tag = raw.tag.slice(0, 20);
   if (Array.isArray(raw.targets)) {
@@ -108,6 +108,31 @@ export async function finishPracticeSession(attemptId: string): Promise<FinishRe
 
   const row = data as { correct_count?: number; answered_count?: number; total?: number };
   return { ok: true, correctCount: row.correct_count ?? 0, answeredCount: row.answered_count ?? 0, total: row.total ?? 0 };
+}
+
+export type SelfAssessResult = { ok: true; selfAssessment: boolean } | { ok: false; error: string };
+
+/** Đặt câu: học viên tự đánh giá câu đã nộp sau khi xem câu mẫu (không đổi điểm đã chấm) */
+export async function selfAssessAnswer(attemptId: string, questionId: string, correct: boolean): Promise<SelfAssessResult> {
+  if (!(await activeUser())) return { ok: false, error: NOT_SIGNED_IN };
+  if (
+    typeof attemptId !== "string" ||
+    !UUID.test(attemptId) ||
+    typeof questionId !== "string" ||
+    !UUID.test(questionId) ||
+    typeof correct !== "boolean"
+  ) {
+    return { ok: false, error: GENERIC_ERROR };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("self_assess_answer", {
+    p_attempt_id: attemptId,
+    p_question_id: questionId,
+    p_correct: correct,
+  });
+  if (error) return { ok: false, error: errorMessage(error, "Không lưu được tự đánh giá") };
+  return { ok: true, selfAssessment: correct };
 }
 
 // ---------------------------------------------------------------------

@@ -20,6 +20,8 @@ export function questionSummary(type: QuestionType, content: QuestionContent, au
       return shorten(`${s("question")} — ${s("passage")}`);
     case "writing_order":
       return shorten(Array.isArray(c.tokens) ? c.tokens.join(" / ") : "");
+    case "writing_sentence":
+      return shorten(`Đặt câu với: ${s("word")}${s("pinyin") ? ` (${s("pinyin")})` : ""}`);
     default:
       return shorten(s("stem"));
   }

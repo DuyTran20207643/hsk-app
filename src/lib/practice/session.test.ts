@@ -53,6 +53,7 @@ test("toSessionView đọc kết quả get_attempt, bỏ câu sai dạng", () =>
     userAnswer: { index: 1 },
     isFlagged: true,
     isCorrect: false,
+    selfAssessment: null,
     answer: { index: 0 },
     explanation: "Giải thích",
     srs: null,
@@ -82,14 +83,22 @@ test("toAnswerResult: phiên chưa hiện đáp án thì isCorrect / answer là 
     userAnswer: { index: 0 },
     isFlagged: false,
     isCorrect: null,
+    selfAssessment: null,
     answer: null,
     explanation: null,
     srs: null,
   });
 });
 
+test("toAnswerResult đọc kết quả tự đánh giá của câu đặt câu", () => {
+  const r = toAnswerResult({ user_answer: { text: "我已经吃饭了" }, is_flagged: false, is_correct: true, self_assessment: false });
+  assert.equal(r?.selfAssessment, false);
+  assert.equal(r?.isCorrect, true);
+  assert.equal(toAnswerResult({ user_answer: null, self_assessment: "false" })?.selfAssessment, null);
+});
+
 test("firstUnanswered và summarize", () => {
-  const ok = { userAnswer: null, isFlagged: false, isCorrect: true, answer: null, explanation: null, srs: null };
+  const ok = { userAnswer: null, isFlagged: false, isCorrect: true, selfAssessment: null, answer: null, explanation: null, srs: null };
   const unsure = { ...ok, isCorrect: true, isFlagged: true };
   const wrong = { ...ok, isCorrect: false };
   assert.equal(firstUnanswered([{ result: ok }, { result: null }, { result: null }]), 1);

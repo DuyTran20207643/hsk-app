@@ -68,6 +68,11 @@ const hanzi: QuestionWithAnswer = {
   content: { stem: "fēi（飞）机" },
   answer: { text: "飞" },
 };
+const sentence: QuestionWithAnswer = {
+  type: "writing_sentence",
+  content: { word: "已经", pinyin: "yǐjīng" },
+  answer: { samples: ["我已经吃饭了。"] },
+};
 
 export const GRADING_CASES: GradingCase[] = [
   // --- Chọn nghĩa của từ
@@ -121,6 +126,22 @@ export const GRADING_CASES: GradingCase[] = [
   { name: "writing_hanzi: chỉ có dấu câu và khoảng trắng thì sai", question: hanzi, response: { text: " ，。 " }, expected: false },
   { name: "writing_hanzi: để trống thì sai", question: hanzi, response: { text: "" }, expected: false },
   { name: "writing_hanzi: text là số thì sai", question: hanzi, response: { text: 1 }, expected: false },
+
+  // --- Viết – đặt câu với từ cho sẵn (BR19: có từ, chỉ chữ Hán + dấu câu, ít nhất 5 chữ Hán)
+  { name: "writing_sentence: câu đạt", question: sentence, response: { text: "我已经吃饭了。" }, expected: true },
+  { name: "writing_sentence: khác câu mẫu vẫn đạt", question: sentence, response: { text: "他已经到学校了！" }, expected: true },
+  { name: "writing_sentence: vừa đủ 5 chữ Hán", question: sentence, response: { text: "他已经走了" }, expected: true },
+  { name: "writing_sentence: có khoảng trắng và dấu câu vẫn đạt", question: sentence, response: { text: "  我 已经，吃饭 了？" }, expected: true },
+  { name: "writing_sentence: chỉ 4 chữ Hán thì sai", question: sentence, response: { text: "他已经走。" }, expected: false },
+  { name: "writing_sentence: thiếu từ cho sẵn thì sai", question: sentence, response: { text: "我吃过饭了。" }, expected: false },
+  { name: "writing_sentence: chỉ có một chữ của từ thì sai", question: sentence, response: { text: "我已吃过饭了。" }, expected: false },
+  { name: "writing_sentence: có chữ cái Latin thì sai", question: sentence, response: { text: "我已经吃饭了ok" }, expected: false },
+  { name: "writing_sentence: có chữ Latin toàn khổ thì sai", question: sentence, response: { text: "我已经吃饭了Ａ" }, expected: false },
+  { name: "writing_sentence: có chữ số thì sai", question: sentence, response: { text: "我已经吃了3碗饭" }, expected: false },
+  { name: "writing_sentence: viết pinyin thì sai", question: sentence, response: { text: "wo yijing chi fan le" }, expected: false },
+  { name: "writing_sentence: chữ Hán phồn thể vẫn tính là chữ Hán", question: sentence, response: { text: "我已经吃過飯了" }, expected: true },
+  { name: "writing_sentence: chỉ có dấu câu thì sai", question: sentence, response: { text: "。。。" }, expected: false },
+  { name: "writing_sentence: text không phải chuỗi thì sai", question: sentence, response: { text: ["我已经吃饭了"] }, expected: false },
 
   // --- Câu trả lời sai dạng (mọi dạng câu)
   { name: "câu trả lời null thì sai", question: vocab, response: null, expected: false },

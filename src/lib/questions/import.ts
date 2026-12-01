@@ -43,6 +43,7 @@ export const QUESTION_IMPORT_TEMPLATE: TemplateRow[] = [
   { type: "reading_comprehension", level: 3, passage: "小王每天坐地铁上班，大概要四十分钟。", question: "小王怎么上班？", option_a: "坐地铁", option_b: "开车", option_c: "走路", answer: "A" },
   { type: "writing_order", level: 3, stem: "我 | 把作业 | 做完了", answer: "我把作业做完了。" },
   { type: "writing_hanzi", level: 3, stem: "fēi（ ）机", answer: "飞" },
+  { type: "writing_sentence", level: 3, stem: "已经", pinyin: "yi3jing1", answer: "我已经吃饭了。 | 他已经到学校了。" },
 ];
 
 /** "vocab_meaning" hoặc tên tiếng Việt ("Chọn nghĩa của từ") → mã dạng câu */
@@ -55,7 +56,9 @@ export function parseQuestionType(value: string): QuestionType | null {
 export function parseImportAnswer(
   type: QuestionType,
   value: string,
-): { fields: Pick<QuestionFields, "answerIndex" | "answerValue" | "answerText"> } | { error: string } {
+):
+  | { fields: Pick<QuestionFields, "answerIndex" | "answerValue" | "answerText"> & Partial<Pick<QuestionFields, "samples">> }
+  | { error: string } {
   const v = value.trim();
   const base = { answerIndex: null, answerValue: null, answerText: "" };
   if (type === "listening_true_false") {
@@ -63,6 +66,12 @@ export function parseImportAnswer(
     if (lower === "đúng" || lower === "dung" || lower === "true") return { fields: { ...base, answerValue: true } };
     if (lower === "sai" || lower === "false") return { fields: { ...base, answerValue: false } };
     return { error: 'Cột answer của câu đúng / sai phải là "Đúng" hoặc "Sai".' };
+  }
+  if (type === "writing_sentence") {
+    // Các câu mẫu cách nhau bởi dấu |
+    const samples = v.split("|").map((t) => t.trim()).filter((t) => t !== "");
+    if (samples.length === 0) return { error: "Cột answer cần 1–3 câu mẫu, cách nhau bởi dấu |." };
+    return { fields: { ...base, samples } };
   }
   if (type === "writing_order" || type === "writing_hanzi") {
     if (!v) return { error: type === "writing_order" ? "Cột answer cần câu hoàn chỉnh." : "Cột answer cần chữ Hán đúng." };

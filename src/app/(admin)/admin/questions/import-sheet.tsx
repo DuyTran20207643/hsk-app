@@ -36,6 +36,8 @@ const ANSWER_GUIDE: Record<(typeof QUESTION_TYPES)[number], string> = {
   reading_comprehension: "Chữ cái A–C. Cần passage, question, đúng 3 lựa chọn.",
   writing_order: "Câu hoàn chỉnh. stem ghi 3–8 cụm cách nhau bởi dấu |, ví dụ: 我 | 把作业 | 做完了",
   writing_hanzi: "Chữ Hán đúng. stem là đề bài, ví dụ: fēi（ ）机",
+  writing_sentence:
+    "1–3 câu mẫu cách nhau bởi dấu |. stem là từ cho sẵn (chỉ chữ Hán), pinyin tùy chọn. Mỗi câu mẫu phải có từ đó, chỉ gồm chữ Hán và dấu câu, ít nhất 5 chữ Hán.",
 };
 
 type Props = {

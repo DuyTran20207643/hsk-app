@@ -32,7 +32,7 @@ async function sqlNormalize(value: string): Promise<string> {
 
 test("mỗi dạng câu có ít nhất một tình huống đúng và một tình huống sai", () => {
   const types = new Set(GRADING_CASES.map((c) => c.question.type));
-  assert.equal(types.size, 11);
+  assert.equal(types.size, 12);
   for (const type of types) {
     const cases = GRADING_CASES.filter((c) => c.question.type === type);
     assert.ok(cases.some((c) => c.expected), `${type} thiếu tình huống đúng`);

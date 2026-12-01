@@ -1,4 +1,4 @@
-// Bài test cho kiểm tra hợp lệ và chấm điểm 11 dạng câu hỏi (UC13). Chạy bằng lệnh: npm test
+// Bài test cho kiểm tra hợp lệ và chấm điểm 12 dạng câu hỏi (UC13). Chạy bằng lệnh: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gradeQuestion, hasResponse } from "./grade.ts";
@@ -52,6 +52,7 @@ const VALID: Record<QuestionType, [Partial<QuestionFields>, Record<string, unkno
   ],
   writing_order: [{ tokens: ["我", "把作业", "做完了"], answerText: "我把作业做完了。" }],
   writing_hanzi: [{ stem: "fēi（ ）机", answerText: "飞" }],
+  writing_sentence: [{ stem: "已经", pinyin: "yi3jing1", samples: ["我已经吃饭了。", "", ""] }],
 };
 
 test("mỗi dạng có một câu mẫu hợp lệ, cột skill suy ra đúng", () => {
@@ -102,6 +103,18 @@ test("sắp xếp câu: 3–8 cụm, câu đáp án phải ghép đúng từ cá
   assert.deepEqual(errorKeys(check("writing_order", { tokens: ["我", "把作业", "做完了"], answerText: "我做完作业了。" })), [
     "answer",
   ]);
+});
+
+test("đặt câu: từ cho sẵn chỉ gồm chữ Hán, 1–3 câu mẫu và câu mẫu phải tự đạt quy tắc chấm", () => {
+  const ok = check("writing_sentence", VALID.writing_sentence[0]);
+  assert.deepEqual(ok.values?.content, { word: "已经", pinyin: "yǐjīng" });
+  assert.deepEqual(ok.values?.answer, { samples: ["我已经吃饭了。"] });
+  assert.deepEqual(check("writing_sentence", { stem: "已经", samples: ["我已经吃饭了。"] }).values?.content, { word: "已经" });
+  assert.deepEqual(errorKeys(check("writing_sentence", { stem: "yijing", samples: ["我已经吃饭了。"] })), ["stem"]);
+  assert.deepEqual(errorKeys(check("writing_sentence", { stem: "已经", samples: ["", "", ""] })), ["answer"]);
+  // Câu mẫu thiếu từ / quá ngắn thì học viên viết giống hệt vẫn bị chấm sai → không cho lưu
+  assert.deepEqual(errorKeys(check("writing_sentence", { stem: "已经", samples: ["我吃饭了。"] })), ["answer"]);
+  assert.deepEqual(errorKeys(check("writing_sentence", { stem: "已经", samples: ["已经好。"] })), ["answer"]);
 });
 
 test("cấp, chủ đề, ngữ pháp phải có trong danh sách", () => {
@@ -171,6 +184,9 @@ test("hasResponse: biết khi nào học viên đã trả lời xong", () => {
   assert.equal(hasResponse(order, { order: [1, 2, 0] }), true);
   assert.equal(hasResponse(hanzi, { text: "  " }), false);
   assert.equal(hasResponse(choice, { index: 0 }), true);
+  const sentenceQ: QuestionWithAnswer = { type: "writing_sentence", content: { word: "已经" }, answer: { samples: [] } };
+  assert.equal(hasResponse(sentenceQ, { text: "。" }), false);
+  assert.equal(hasResponse(sentenceQ, { text: "我" }), true);
 });
 
 test("normalizeForCompare bỏ dấu câu toàn khổ của tiếng Trung", () => {
@@ -210,6 +226,16 @@ test("import: sắp xếp câu lấy các cụm từ cột stem, cách nhau bở
   assert.ok("fields" in answer);
   const result = check("writing_order", { ...importRowToFields("writing_order", row), ...answer.fields });
   assert.deepEqual(result.values?.content, { tokens: ["我", "把作业", "做完了"] });
+});
+
+test("import: đặt câu lấy từ cho sẵn ở cột stem, các câu mẫu ở cột answer cách nhau bởi |", () => {
+  const row = importRow({ stem: "已经", answer: "我已经吃饭了。 | 他已经到学校了。 |" });
+  const answer = parseImportAnswer("writing_sentence", row.answer);
+  assert.ok("fields" in answer);
+  const result = check("writing_sentence", { ...importRowToFields("writing_sentence", row), ...answer.fields });
+  assert.equal(result.errors, null);
+  assert.deepEqual(result.values?.answer, { samples: ["我已经吃饭了。", "他已经到学校了。"] });
+  assert.ok("error" in parseImportAnswer("writing_sentence", " | "));
 });
 
 test("import: lựa chọn lấy từ option_a … option_f, bỏ cột trống ở cuối", () => {

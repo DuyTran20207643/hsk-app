@@ -27,6 +27,16 @@ Mọi tính năng nên phục vụ ít nhất một trong ba điểm này:
 - **(C) Lộ trình đếm ngược theo ngày thi và Chỉ số sẵn sàng**: lộ trình ôn tập chia theo số ngày còn lại tới ngày thi; Chỉ số sẵn sàng cho biết học viên đã sẵn sàng thi đến đâu.
 - **(D) Thi thử đúng cấu trúc đề và phân tích điểm yếu**: đề thi thử theo đúng cấu trúc đề HSK thật của từng cấp; sau khi nộp bài, phân tích kỹ năng / dạng câu còn yếu.
 
+## Cấu trúc đề thi HSK (bản 3.0, áp dụng từ 13/12/2026)
+
+Đề thi thử theo cấu trúc HSK 3.0; từ vựng giữ nguyên như hiện có.
+
+- **HSK 3**: Nghe 30 câu (chọn tranh `listening_picture`, hội thoại 2 lượt `listening_short_dialogue`, đoạn nói ngắn `listening_long_dialogue`) · Đọc 30 câu · Viết 10 câu (điền chữ Hán theo pinyin `writing_hanzi`, đặt câu với từ cho sẵn `writing_sentence`). Thời gian: Nghe 23 phút, Đọc 30 phút, Viết 20 phút.
+- **HSK 2**: tối đa 300 điểm, đạt từ 180 (bảng `hsk_levels`, migration 0011).
+- `writing_order` (sắp xếp câu) và `listening_true_false` (nghe đúng / sai) **chỉ dùng cho luyện tập**, không đưa vào đề thi thử.
+- Mã dạng `listening_long_dialogue` giữ nguyên, nhãn hiển thị là "Nghe đoạn nói ngắn".
+- **Đặt câu (`writing_sentence`, BR19)**: đạt khi câu có đúng từ cho sẵn, chỉ gồm chữ Hán và dấu câu, có ít nhất 5 chữ Hán. Chấm ở `src/lib/questions/sentence-rule.ts` và hàm SQL `grade_answer()` (song sinh, chung bộ test `grading-cases.ts`). Sau khi nộp, học viên xem câu mẫu và tự đánh giá (`answers.self_assessment`, ghi qua hàm `self_assess_answer()`); "Chưa đúng" tính là sai khi tìm điểm yếu nhưng không đổi điểm đã chấm.
+
 ## Mockup giao diện (đã duyệt)
 
 `docs/mockups/` chứa ảnh 16 màn hình đã được duyệt. **Trước khi dựng hoặc sửa một màn hình, luôn mở ảnh tương ứng để bám sát** bố cục, nội dung chữ và thứ tự các thành phần.

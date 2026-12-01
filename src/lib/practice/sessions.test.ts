@@ -178,7 +178,14 @@ describe("submit_answer: nộp từng câu", () => {
 
     const view = await load(LEARNER, id);
     const question = (view.questions as Json[])[0];
-    assert.deepEqual(question.result, { user_answer: { index: 0 }, is_flagged: false, is_correct: null, answer: null, explanation: null });
+    assert.deepEqual(question.result, {
+      user_answer: { index: 0 },
+      is_flagged: false,
+      self_assessment: null,
+      is_correct: null,
+      answer: null,
+      explanation: null,
+    });
   });
 });
 
@@ -211,6 +218,7 @@ describe("finish_attempt và get_attempt", () => {
         assert.deepEqual(q.result, {
           user_answer: { index: 1 },
           is_flagged: true,
+          self_assessment: null,
           is_correct: false,
           answer: { index: 0 },
           explanation: "Giải thích 1",

@@ -1,14 +1,16 @@
-// Kiểm tra hợp lệ một câu hỏi cho cả 11 dạng.
+// Kiểm tra hợp lệ một câu hỏi cho cả 12 dạng.
 // Biểu mẫu quản trị và file Excel đều đưa về cùng một dạng "ô phẳng" (QuestionFields),
 // hàm này kiểm tra theo dạng câu rồi dựng content / answer đúng cấu trúc trong types.ts.
 // Máy chủ luôn kiểm tra lại bằng hàm này trước khi ghi.
 import { normalizePinyin } from "../pinyin.ts";
 import {
   BLANK,
+  isHanChar,
   isListening,
   isQuestionType,
   OPTION_RANGE,
   PICTURE_COUNT,
+  SAMPLE_RANGE,
   SKILL_OF_TYPE,
   TOKEN_RANGE,
   type QuestionAnswer,
@@ -19,7 +21,7 @@ import {
 
 /** Các ô nhập dùng chung cho mọi dạng; mỗi dạng chỉ dùng một phần */
 export type QuestionFields = {
-  stem: string; // đề bài / từ cần hỏi / câu nhận định (đúng sai) / câu có chỗ trống
+  stem: string; // đề bài / từ cần hỏi / câu nhận định (đúng sai) / câu có chỗ trống / từ cho sẵn (đặt câu)
   pinyin: string;
   passage: string; // đoạn văn (đọc hiểu)
   question: string; // câu hỏi (hội thoại, đọc hiểu)
@@ -29,6 +31,7 @@ export type QuestionFields = {
   answerIndex: number | null;
   answerValue: boolean | null;
   answerText: string; // câu hoàn chỉnh (sắp xếp câu) hoặc chữ Hán (điền chữ Hán)
+  samples: string[]; // 1–3 câu mẫu (đặt câu)
 };
 
 export const EMPTY_FIELDS: QuestionFields = {
@@ -42,6 +45,7 @@ export const EMPTY_FIELDS: QuestionFields = {
   answerIndex: null,
   answerValue: null,
   answerText: "",
+  samples: ["", "", ""],
 };
 
 export type QuestionStatus = "active" | "inactive";
@@ -87,6 +91,7 @@ export const QUESTION_LIMITS = {
   question: 300,
   option: 200,
   token: 50,
+  word: 20,
   answerText: 300,
   explanation: 1000,
   audioText: 3000,
@@ -135,6 +140,7 @@ export function sanitizeFields(value: unknown): QuestionFields {
     answerIndex: Number.isInteger(raw.answerIndex) ? (raw.answerIndex as number) : null,
     answerValue: typeof raw.answerValue === "boolean" ? raw.answerValue : null,
     answerText: str(raw.answerText),
+    samples: list(raw.samples, SAMPLE_RANGE[1]),
   };
 }
 
@@ -145,7 +151,7 @@ export function fieldsFromQuestion(type: QuestionType, content: unknown, answer:
   const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => str(x)) : []);
   const fields: QuestionFields = {
     ...EMPTY_FIELDS,
-    stem: type === "listening_true_false" ? str(c.statement) : str(c.stem),
+    stem: type === "listening_true_false" ? str(c.statement) : type === "writing_sentence" ? str(c.word) : str(c.stem),
     pinyin: str(c.pinyin),
     passage: str(c.passage),
     question: str(c.question),
@@ -158,6 +164,7 @@ export function fieldsFromQuestion(type: QuestionType, content: unknown, answer:
     answerIndex: Number.isInteger(a.index) ? (a.index as number) : null,
     answerValue: typeof a.value === "boolean" ? a.value : null,
     answerText: str(type === "writing_order" ? a.sentence : a.text),
+    samples: list(a.samples).length > 0 ? list(a.samples) : EMPTY_FIELDS.samples,
   };
   return fields;
 }
@@ -284,7 +291,38 @@ export function buildContent(
       else if (answerText.length > L.answerText) errors.answer = `Đáp án tối đa ${L.answerText} ký tự.`;
       return { content: { stem }, answer: { text: answerText } };
     }
+    case "writing_sentence": {
+      const word = clean(fields.stem);
+      if (!word) errors.stem = "Bạn hãy nhập từ cho sẵn.";
+      else if (word.length > L.word) errors.stem = `Từ cho sẵn tối đa ${L.word} ký tự.`;
+      else if (!Array.from(word).every(isHanChar)) errors.stem = "Từ cho sẵn chỉ gồm chữ Hán.";
+      const pinyin = normalizePinyin(clean(fields.pinyin));
+      if (pinyin.length > L.pinyin) errors.pinyin = `Pinyin tối đa ${L.pinyin} ký tự.`;
+
+      const samples = fields.samples.map((t) => clean(t)).filter((t) => t !== "");
+      const [min, max] = SAMPLE_RANGE;
+      if (samples.length < min || samples.length > max) errors.answer = `Cần từ ${min} đến ${max} câu mẫu.`;
+      else if (samples.some((t) => t.length > L.answerText)) errors.answer = `Mỗi câu mẫu tối đa ${L.answerText} ký tự.`;
+      else if (word && !errors.stem) {
+        // Câu mẫu phải tự đạt quy tắc chấm BR19, nếu không học viên viết giống câu mẫu vẫn bị chấm sai
+        const bad = samples.findIndex((t) => !sampleFollowsRule(word, t));
+        if (bad !== -1) {
+          errors.answer = `Câu mẫu ${bad + 1} cần có từ ${word}, chỉ gồm chữ Hán và dấu câu, ít nhất ${MIN_HANZI} chữ Hán.`;
+        }
+      }
+      const content: QuestionContent<"writing_sentence"> = pinyin ? { word, pinyin } : { word };
+      return { content, answer: { samples } };
+    }
   }
+}
+
+// BR19 (giống sentence-rule.ts; viết lại ở đây để hai file không import vòng nhau)
+const MIN_HANZI = 5;
+function sampleFollowsRule(word: string, sample: string): boolean {
+  const chars = Array.from(normalizeForCompare(sample));
+  return (
+    chars.length >= MIN_HANZI && chars.every(isHanChar) && normalizeForCompare(sample).includes(normalizeForCompare(word))
+  );
 }
 
 // Hai chuỗi có cùng các ký tự (không tính khoảng trắng, dấu câu), không quan tâm thứ tự

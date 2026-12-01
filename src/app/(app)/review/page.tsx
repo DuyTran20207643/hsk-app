@@ -34,7 +34,7 @@ export default function ReviewPage({ searchParams }: PageProps<"/review">) {
 const TYPE_SECTIONS: { title: string; types: QuestionType[] }[] = [
   { title: "Nghe", types: ["listening_picture", "listening_true_false", "listening_short_dialogue", "listening_long_dialogue"] },
   { title: "Đọc", types: ["reading_match", "reading_fill_blank", "reading_comprehension"] },
-  { title: "Viết", types: ["writing_order", "writing_hanzi"] },
+  { title: "Viết", types: ["writing_hanzi", "writing_sentence", "writing_order"] },
   { title: "Từ vựng", types: ["vocab_meaning"] },
   { title: "Ngữ pháp", types: ["grammar_fill"] },
 ];

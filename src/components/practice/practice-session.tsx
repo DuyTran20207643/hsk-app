@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CalendarClock, ChevronLeft, CircleCheck, CircleHelp, CircleMinus, CircleX, Info, Minus, TrendingDown, TrendingUp } from "lucide-react";
-import { finishPracticeSession, submitPracticeAnswer } from "@/app/(app)/practice/actions";
+import { finishPracticeSession, selfAssessAnswer, submitPracticeAnswer } from "@/app/(app)/practice/actions";
 import { ConfirmDialog } from "@/components/ios/confirm-dialog";
 import { StatusChip } from "@/components/ios/chips";
 import { QuestionView } from "@/components/question/question-view";
@@ -81,6 +81,21 @@ export function PracticeSession({ session, title, backHref, backLabel, notice, c
         return;
       }
       setResults((prev) => ({ ...prev, [current.id]: outcome.result }));
+    });
+  }
+
+  // Đặt câu: tự đánh giá sau khi xem câu mẫu (không đổi điểm đã chấm)
+  function selfAssess(correct: boolean) {
+    if (!current || !currentResult || isPending) return;
+    const questionId = current.id;
+    setError(null);
+    startTransition(async () => {
+      const outcome = await selfAssessAnswer(session.id, questionId, correct);
+      if (!outcome.ok) {
+        setError(outcome.error);
+        return;
+      }
+      setResults((prev) => ({ ...prev, [questionId]: { ...prev[questionId], selfAssessment: outcome.selfAssessment } }));
     });
   }
 
@@ -202,7 +217,15 @@ export function PracticeSession({ session, title, backHref, backLabel, notice, c
           </div>
 
           {currentResult ? (
-            <ResultPanel result={currentResult} isLast={index + 1 >= total} pending={isPending} onNext={next} />
+            <ResultPanel
+              result={currentResult}
+              isLast={index + 1 >= total}
+              pending={isPending}
+              onNext={next}
+              onSelfAssess={
+                current.question.type === "writing_sentence" && currentResult.isCorrect !== null ? selfAssess : undefined
+              }
+            />
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Button
@@ -243,11 +266,14 @@ function ResultPanel({
   isLast,
   pending,
   onNext,
+  onSelfAssess,
 }: {
   result: AnswerResult;
   isLast: boolean;
   pending: boolean;
   onNext: () => void;
+  /** Có thì hiện hai nút tự đánh giá (dạng đặt câu) */
+  onSelfAssess?: (correct: boolean) => void;
 }) {
   const nextRef = useRef<HTMLButtonElement>(null);
   // Vừa chấm xong: đưa con trỏ tới nút Câu tiếp theo để bấm Enter là đi tiếp
@@ -271,7 +297,13 @@ function ResultPanel({
           ) : (
             <p className={cn("flex items-center gap-2 text-headline", correct ? "text-green" : "text-destructive")}>
               {correct ? <CircleCheck className="size-6" aria-hidden /> : <CircleX className="size-6" aria-hidden />}
-              {correct ? "Chính xác" : "Chưa đúng"}
+              {onSelfAssess // Đặt câu: máy chỉ kiểm tra quy tắc BR19, chưa chấm ngữ pháp và nghĩa
+                ? correct
+                  ? "Đạt yêu cầu"
+                  : "Chưa đạt yêu cầu"
+                : correct
+                  ? "Chính xác"
+                  : "Chưa đúng"}
             </p>
           )}
           {result.isFlagged && <StatusChip status="unsure" label="Bạn chưa chắc chắn" />}
@@ -287,10 +319,61 @@ function ResultPanel({
         )}
         {result.srs && <SrsNote srs={result.srs} />}
       </div>
+      {onSelfAssess && <SelfAssessment value={result.selfAssessment} pending={pending} onChange={onSelfAssess} />}
       <Button ref={nextRef} onClick={onNext} disabled={pending} className="self-end">
         {isLast ? (pending ? "Đang tổng kết…" : "Xem kết quả") : "Câu tiếp theo"}
       </Button>
     </div>
+  );
+}
+
+/** Đặt câu: học viên so câu của mình với câu mẫu rồi tự đánh giá (đổi ý được) */
+function SelfAssessment({
+  value,
+  pending,
+  onChange,
+}: {
+  value: boolean | null;
+  pending: boolean;
+  onChange: (correct: boolean) => void;
+}) {
+  return (
+    <section aria-labelledby="self-assess-heading" className="flex flex-col gap-3 rounded-[20px] bg-card p-4">
+      <h3 id="self-assess-heading" className="text-headline">
+        Bạn so câu của mình với câu mẫu nhé
+      </h3>
+      <p className="text-subheadline text-muted-foreground">
+        Máy chỉ kiểm tra được câu có đúng từ, đủ chữ Hán hay không, chưa chấm được ngữ pháp và nghĩa. Câu của bạn có đúng
+        không?
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          variant={value === true ? "filled" : "gray"}
+          aria-pressed={value === true}
+          disabled={pending}
+          onClick={() => onChange(true)}
+        >
+          <CircleCheck aria-hidden />
+          Câu của tôi đúng
+        </Button>
+        <Button
+          variant={value === false ? "destructive" : "gray"}
+          aria-pressed={value === false}
+          disabled={pending}
+          onClick={() => onChange(false)}
+        >
+          <CircleX aria-hidden />
+          Chưa đúng
+        </Button>
+      </div>
+      {value !== null && (
+        <p role="status" className="text-footnote text-muted-foreground">
+          {value
+            ? "Đã lưu: câu của bạn đúng."
+            : "Đã lưu: câu chưa đúng. Câu này được tính là cần ôn lại; điểm đã chấm không đổi."}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -321,7 +404,9 @@ function SrsNote({ srs }: { srs: SrsReschedule }) {
 function Comparison({ questions, baseline, subject }: { questions: SessionQuestion[]; baseline: number; subject: string }) {
   const answered = questions.filter((q) => q.result !== null);
   if (answered.length === 0) return null;
-  const sure = answered.filter((q) => q.result?.isCorrect === true && !q.result.isFlagged).length;
+  const sure = answered.filter(
+    (q) => q.result?.isCorrect === true && !q.result.isFlagged && q.result.selfAssessment !== false,
+  ).length;
   const now = Math.round((sure / answered.length) * 100);
   const diff = now - baseline;
   const Trend = diff > 0 ? TrendingUp : diff < 0 ? TrendingDown : Minus;
@@ -344,7 +429,9 @@ function Comparison({ questions, baseline, subject }: { questions: SessionQuesti
         <Trend className="size-5" aria-hidden />
         {diff > 0 ? `Tăng ${diff} điểm phần trăm` : diff < 0 ? `Giảm ${-diff} điểm phần trăm` : "Không đổi"}
       </p>
-      <p className="text-footnote text-muted-foreground">Câu đúng nhưng bạn chưa chắc chắn được tính là sai, giống cách tìm điểm yếu.</p>
+      <p className="text-footnote text-muted-foreground">
+        Câu đúng nhưng bạn chưa chắc chắn, hoặc câu đặt câu bạn tự đánh giá chưa đúng, được tính là sai, giống cách tìm điểm yếu.
+      </p>
     </section>
   );
 }
@@ -397,6 +484,7 @@ function Summary({
             <span className="w-8 text-subheadline text-muted-foreground tabular-nums">{i + 1}.</span>
             <span className="flex-1 text-body">{QUESTION_TYPE_LABEL[q.question.type]}</span>
             {q.result?.isFlagged && <StatusChip status="unsure" />}
+            {q.result?.selfAssessment === false && <StatusChip status="unsure" label="Tự đánh giá: chưa đúng" />}
             {q.result === null ? (
               <span className="inline-flex items-center gap-1 text-footnote font-semibold text-muted-foreground">
                 <CircleMinus className="size-4" aria-hidden />

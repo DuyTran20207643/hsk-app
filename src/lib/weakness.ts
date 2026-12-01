@@ -36,6 +36,8 @@ export type AnswerRecord = {
   /** null = chưa chấm (ví dụ bài thi chưa nộp), không tính */
   isCorrect: boolean | null;
   isFlagged: boolean;
+  /** Đặt câu: kết quả học viên tự đánh giá sau khi xem câu mẫu (false = "Chưa đúng") */
+  selfAssessment?: boolean | null;
   levelId: number;
   questionType: QuestionType;
   topicId: number | null;
@@ -63,9 +65,12 @@ export type WeaknessReport =
   | { status: "not_enough_data"; answered: number; groups: GroupStats[] }
   | { status: "ok"; answered: number; groups: GroupStats[]; weaknesses: GroupStats[] };
 
-/** Câu trả lời này có tính là sai không (sai, hoặc đúng nhưng chưa chắc chắn) */
-export function countsAsWrong(record: Pick<AnswerRecord, "isCorrect" | "isFlagged">): boolean {
-  return record.isCorrect !== true || record.isFlagged;
+/**
+ * Câu trả lời này có tính là sai không: sai, hoặc đúng nhưng chưa chắc chắn,
+ * hoặc (đặt câu) học viên tự đánh giá "Chưa đúng" dù máy đã chấm đạt.
+ */
+export function countsAsWrong(record: Pick<AnswerRecord, "isCorrect" | "isFlagged" | "selfAssessment">): boolean {
+  return record.isCorrect !== true || record.isFlagged || record.selfAssessment === false;
 }
 
 /** Các câu trả lời đã chấm, thuộc cấp `levelId`, trong 30 ngày tính đến `now` */
@@ -192,6 +197,7 @@ type ServerClient = Awaited<ReturnType<typeof createClient>>;
 type AnswerRow = {
   is_correct: boolean | null;
   is_flagged: boolean;
+  self_assessment?: boolean | null;
   answered_at: string;
   attempts: { status: string; config: { feedback?: unknown } | null } | null;
   questions: { level_id: number; question_type: string; topic_id: number | null; grammar_point_id: number | null } | null;
@@ -209,6 +215,7 @@ export function toAnswerRecords(rows: readonly AnswerRow[]): AnswerRecord[] {
       answeredAt: row.answered_at,
       isCorrect: row.is_correct,
       isFlagged: row.is_flagged,
+      selfAssessment: row.self_assessment ?? null,
       levelId: q.level_id,
       questionType: q.question_type,
       topicId: q.topic_id,
@@ -228,7 +235,7 @@ export async function loadAnswerRecords(supabase: ServerClient, userId: string, 
   const { data, error } = await supabase
     .from("answers")
     .select(
-      "is_correct, is_flagged, answered_at, attempts!inner(user_id, status, config), questions!inner(level_id, question_type, topic_id, grammar_point_id)",
+      "is_correct, is_flagged, self_assessment, answered_at, attempts!inner(user_id, status, config), questions!inner(level_id, question_type, topic_id, grammar_point_id)",
     )
     .eq("attempts.user_id", userId)
     .gte("answered_at", since)
