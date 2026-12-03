@@ -6,7 +6,7 @@ const ADMIN_TABS: NavTab[] = [
   { href: "/admin/words", label: "Từ vựng" },
   { href: "/admin/questions", label: "Câu hỏi" },
   { href: "/admin/grammar", label: "Ngữ pháp" },
-  { href: "/admin/lessons", label: "Lộ trình" },
+  { href: "/admin/lessons", label: "Bài học" },
   { href: "/admin/exams", label: "Đề thi" },
   { href: "/admin/users", label: "Người dùng" },
   { href: "/admin/stats", label: "Thống kê" },

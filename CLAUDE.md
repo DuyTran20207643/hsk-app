@@ -94,6 +94,7 @@ Bản thiết kế mọi màn hình theo Kim Bảng nằm trong Figma (file "Fin
 - `src/lib/lookups.ts` — danh sách cấp HSK / chủ đề nhớ sẵn ở máy chủ (`"use cache"`, tag `lookups`); trang sửa chủ đề / cấp sau này phải gọi `updateTag("lookups")` sau khi ghi
 - Proxy nhớ tạm vai trò / trạng thái tài khoản 60 giây (`src/lib/supabase/proxy.ts`) để không hỏi database mỗi lần bấm: khóa tài khoản hoặc hạ quyền có hiệu lực trong tối đa 60 giây
 - `src/lib/plan.ts` — quy tắc lộ trình (BR01 ngày thi 7–365 ngày, BR02 số từ mới / thời gian mỗi ngày); dùng chung cho `/onboarding` và `/roadmap`
+- Bài học theo lộ trình (migration 0012): `src/lib/lessons.ts` chia bài tự động theo chủ đề (BR20: chủ đề trên 20 từ chia bài tối đa 15 từ; dưới 5 từ và từ không chủ đề vào bài "Tổng hợp"; bài khớp theo cấp + chủ đề + `lessons.part`, chạy lại không mất tiến độ) và `getNextLesson` (không khóa bài, gợi ý bài đầu tiên chưa hoàn thành). Quản trị ở `/admin/lessons`; học viên học ở `/lessons/[lessonId]` (thẻ từ → `PracticeSession` phiên `lesson` → `complete_lesson()` BR21). Học viên không tự ghi `lesson_progress`, chỉ qua hàm SQL
 - Cache Components đang bật: code đọc cookie / phiên đăng nhập phải nằm trong `<Suspense>`
 - `supabase/migrations/` — các file migration SQL của database
 - `docs/mockups/` — ảnh mockup 16 màn hình (bố cục) và design system Kim Bảng

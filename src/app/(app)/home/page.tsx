@@ -7,6 +7,8 @@ import { PageTitle } from "@/components/app-shell/page-title";
 import { getCurrentUser } from "@/lib/auth/session";
 import { pickCharacterOfDay, pickFalseFriendOfDay } from "@/lib/daily";
 import { getLevelOptions, getTopicOptions } from "@/lib/lookups";
+import { getNextLesson } from "@/lib/lessons";
+import { loadLevelLessons } from "@/lib/lessons-data";
 import { formatWeekdayVN, roadmapProgress, todayISO } from "@/lib/plan";
 import { sessionLabel } from "@/lib/practice/session";
 import { countMasteredWords } from "@/lib/srs-stats";
@@ -114,6 +116,10 @@ async function HomeLoader() {
   const topicName = new Map(topics.map((t) => [t.id, t.name]));
   const grammarName = new Map((grammarResult.data ?? []).map((g) => [g.id, g.title]));
 
+  // Bài tiếp theo của lộ trình (bài đầu tiên chưa hoàn thành ở cấp mục tiêu)
+  const levelLessons = await loadLevelLessons(supabase, user.id, goalLevel);
+  const nextLesson = levelLessons ? getNextLesson(levelLessons.lessons, levelLessons.completedIds, goalLevel) : null;
+
   // Việc hôm nay: phiên đang dở lên đầu
   const tasks: TodayTask[] = [];
   const inProgress = inProgressResult.data;
@@ -134,6 +140,18 @@ async function HomeLoader() {
         .filter(Boolean)
         .join(" · "),
       action: "Tiếp tục",
+    });
+  }
+  if (nextLesson) {
+    const started = levelLessons?.progress.has(nextLesson.lesson.id) ?? false;
+    tasks.push({
+      kind: "link",
+      key: "lesson",
+      href: `/lessons/${nextLesson.lesson.id}`,
+      badge: "学",
+      title: `Bài ${nextLesson.number} · ${nextLesson.lesson.title}`,
+      subtitle: `xuéxí · bài học ${goalName}${started ? " · đang học dở" : ""}`,
+      action: started ? "Học tiếp" : "Bắt đầu",
     });
   }
   if (!cardsResult.error && due > 0) {

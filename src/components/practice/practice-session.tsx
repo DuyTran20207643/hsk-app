@@ -36,9 +36,14 @@ type Props = {
   notice?: string;
   /** Ôn điểm yếu: so tỷ lệ đúng của bài với tỷ lệ đúng trước đó (0–100) */
   comparison?: { baseline: number; subject: string } | null;
+  /**
+   * Bài học: làm hết câu thì gọi hàm này thay cho việc tự kết thúc phiên và hiện bảng kết quả
+   * (trang bài học tự hoàn thành bài). Có hàm này thì không có nút "Kết thúc sớm".
+   */
+  onAllAnswered?: () => void;
 };
 
-export function PracticeSession({ session, title, backHref, backLabel, notice, comparison }: Props) {
+export function PracticeSession({ session, title, backHref, backLabel, notice, comparison, onAllAnswered }: Props) {
   const questions = session.questions;
   const total = questions.length;
 
@@ -100,6 +105,10 @@ export function PracticeSession({ session, title, backHref, backLabel, notice, c
   }
 
   function finish() {
+    if (onAllAnswered) {
+      onAllAnswered();
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const outcome = await finishPracticeSession(session.id);
@@ -132,7 +141,7 @@ export function PracticeSession({ session, title, backHref, backLabel, notice, c
           {backLabel}
         </Link>
         <h1 className="text-center text-headline">{title}</h1>
-        {!finished && total > 0 && (
+        {!finished && total > 0 && !onAllAnswered && (
           <Button variant="plain" className="justify-self-end font-normal" onClick={() => setConfirmEnd(true)} disabled={isPending}>
             Kết thúc sớm
           </Button>
