@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { toWordRow, WORD_COLUMNS } from "@/lib/words/word-input";
 import { FlashcardSession, type ReviewItem } from "./flashcard-session";
 
-export const metadata: Metadata = { title: "Ôn thẻ từ · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Ôn thẻ từ · Kim Bảng" };
 
 // Mockup: docs/mockups/08a-the-tu-mat-truoc.png (mặt trước), 08b-the-tu-mat-sau.png (mặt sau)
 // Use case UC05 — Ôn từ vựng bằng thẻ, quy tắc BR04–BR06 (thuật toán SM-2 trong src/lib/srs.ts).

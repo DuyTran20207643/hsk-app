@@ -78,7 +78,7 @@ export function GrammarBrowser({ levels, levelId, points, stats, loadError }: Pr
       </div>
 
       {points.length === 0 ? (
-        <p className="rounded-[20px] bg-card px-4 py-12 text-center text-body text-muted-foreground">
+        <p className="rounded-[20px] border border-line-card bg-card px-4 py-12 text-center text-body text-muted-foreground">
           {loadError
             ? "Không tải được ngữ pháp. Bạn vui lòng tải lại trang."
             : `${levelName.get(levelId) ?? "Cấp này"} chưa có ngữ pháp nào. Bạn quay lại sau nhé.`}
@@ -93,7 +93,7 @@ export function GrammarBrowser({ levels, levelId, points, stats, loadError }: Pr
         >
           {/* Danh sách */}
           <nav aria-label={`Ngữ pháp ${levelName.get(levelId) ?? ""}`} className={cn(selected && "hidden lg:block")}>
-            <ul className="overflow-hidden rounded-[20px] bg-card">
+            <ul className="overflow-hidden rounded-[20px] border border-line-card bg-card">
               {points.map((point) => {
                 const pointStats = stats[point.id] ?? null;
                 const active = shown?.id === point.id;
@@ -141,7 +141,7 @@ export function GrammarBrowser({ levels, levelId, points, stats, loadError }: Pr
                 <ChevronLeft className="size-5" aria-hidden />
                 Danh sách
               </button>
-              <div className="rounded-[20px] bg-card p-5 sm:p-8">
+              <div className="rounded-[20px] border border-line-card bg-card p-5 sm:p-8">
                 <GrammarDetail
                   key={shown.id}
                   point={{

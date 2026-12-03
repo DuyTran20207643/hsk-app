@@ -31,7 +31,7 @@ export function MixedReviewCard({ levels, level }: { levels: LookupOption[]; lev
   const name = levels.find((l) => String(l.id) === value)?.name ?? "";
 
   return (
-    <section aria-labelledby="mixed-heading" className="grid gap-4 rounded-[20px] bg-card p-5 sm:p-6 lg:grid-cols-2 lg:items-center lg:gap-8">
+    <section aria-labelledby="mixed-heading" className="grid gap-4 rounded-[20px] border border-line-card bg-card p-5 sm:p-6 lg:grid-cols-2 lg:items-center lg:gap-8">
       <div className="flex flex-col gap-1">
         <h2 id="mixed-heading" className="text-title2">
           Ôn tổng hợp
@@ -86,7 +86,7 @@ export function TypePracticeList({ level, sections }: { level: number; sections:
           <h3 className="mb-1.5 px-4 text-footnote font-semibold tracking-wide text-muted-foreground uppercase">
             {section.title}
           </h3>
-          <div className="overflow-hidden rounded-xl bg-card">
+          <div className="overflow-hidden rounded-xl border border-line-card bg-card">
             {section.rows.map((row) => (
               <button
                 key={row.type}

@@ -27,7 +27,7 @@ export function Sheet({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 min-h-dvh bg-black/30 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/60" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 min-h-dvh bg-black/30 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[14px] bg-background shadow-2xl outline-none transition-[scale,opacity] duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
@@ -61,7 +61,7 @@ export function FormGroup({
 }) {
   return (
     <div className={cn("flex flex-col", className)}>
-      <div className="overflow-hidden rounded-xl bg-card">{children}</div>
+      <div className="overflow-hidden rounded-xl border border-line-card bg-card">{children}</div>
       {footer && <div className="mt-1.5 px-4 text-footnote text-muted-foreground">{footer}</div>}
     </div>
   );

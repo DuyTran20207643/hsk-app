@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PAGE_SIZE, parseQuestionFilters } from "./filters";
 import { QuestionsManager, type GrammarOption } from "./questions-manager";
 
-export const metadata: Metadata = { title: "Quản trị câu hỏi · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Quản trị câu hỏi · Kim Bảng" };
 
 // Use case UC13 — Quản trị ngân hàng câu hỏi. Cùng kiểu với /admin/words (16a, 16b).
 export default function AdminQuestionsPage({ searchParams }: PageProps<"/admin/questions">) {

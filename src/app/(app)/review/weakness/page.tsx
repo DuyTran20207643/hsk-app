@@ -20,7 +20,7 @@ import {
 import { MixedStartButton, WeaknessChoices } from "./weakness-forms";
 import { loadWeaknessLabels } from "../weakness-labels";
 
-export const metadata: Metadata = { title: "Ôn điểm yếu · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Ôn điểm yếu · Kim Bảng" };
 
 // Màn chọn điểm yếu để ôn (UC09, BR10, BR11). Điểm yếu tính ở máy chủ bằng src/lib/weakness.ts,
 // trên các câu trả lời 30 ngày gần nhất thuộc cấp mục tiêu.
@@ -173,7 +173,7 @@ function Message({
   action: React.ReactNode;
 }) {
   return (
-    <section role="status" className="flex flex-col items-center gap-3 rounded-[20px] bg-card p-6 text-center">
+    <section role="status" className="flex flex-col items-center gap-3 rounded-[20px] border border-line-card bg-card p-6 text-center">
       {icon}
       <h2 className="text-title2">{heading}</h2>
       <p className="max-w-lg text-body text-muted-foreground">{body}</p>

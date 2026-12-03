@@ -1,6 +1,6 @@
 # Hệ thống quản trị ôn thi HSK
 
-Đồ án tốt nghiệp: website giúp người Việt tự ôn thi **HSK cấp 1–3** (kỳ thi năng lực tiếng Trung Quốc).
+Đồ án tốt nghiệp: website **Kim Bảng (金榜)** giúp người Việt tự ôn thi **HSK cấp 1–3** (kỳ thi năng lực tiếng Trung Quốc).
 
 🌐 **Bản chạy thật:** https://on-thi-hsk.vercel.app
 
@@ -16,9 +16,9 @@ Người Việt tự học tiếng Trung thường thiếu một nơi luyện th
 | Thành phần | Công nghệ |
 | --- | --- |
 | Framework | [Next.js](https://nextjs.org) (App Router) + TypeScript |
-| Giao diện | [Tailwind CSS](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com) |
+| Giao diện | [Tailwind CSS](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com), design system Kim Bảng (`docs/mockups/kim-bang-design-system/`) |
 | Backend, database, đăng nhập | [Supabase](https://supabase.com) (PostgreSQL) |
-| Font | Font hệ thống Apple nếu có, nếu không thì Inter; chữ Hán dùng PingFang SC / Noto Sans SC |
+| Font | Inter cho mọi chữ; chữ Hán trong bài học dùng Noto Sans SC; thư pháp Ma Shan Zheng chỉ để trang trí |
 | Đọc / ghi Excel | [SheetJS (xlsx)](https://sheetjs.com) 0.20.3, cài từ cdn.sheetjs.com (bản trên npm cũ và có lỗi bảo mật) |
 
 ## Cài đặt và chạy project

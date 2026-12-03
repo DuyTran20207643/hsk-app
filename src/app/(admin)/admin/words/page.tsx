@@ -8,7 +8,7 @@ import { toWordRow, WORD_COLUMNS } from "@/lib/words/word-input";
 import { PAGE_SIZE, parseWordFilters } from "./filters";
 import { WordsManager } from "./words-manager";
 
-export const metadata: Metadata = { title: "Quản trị từ vựng · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Quản trị từ vựng · Kim Bảng" };
 
 // Mockup: docs/mockups/16a-quan-tri-tu-vung.png (danh sách), 16b-them-tu-vung.png (sheet thêm từ)
 // Use case UC12, quy tắc BR12–BR14.

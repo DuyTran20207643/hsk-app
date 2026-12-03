@@ -150,7 +150,7 @@ export function FlashcardSession({ items, today, nextDueDate }: Props) {
           type="button"
           onClick={() => setFlipped(true)}
           aria-label={`Thẻ ${current.word.hanzi}. Nhớ nghĩa rồi bấm để lật thẻ.`}
-          className="flex min-h-[22rem] flex-col items-center justify-center gap-6 rounded-[20px] bg-card p-6 shadow-[0_8px_24px_rgb(0_0_0/0.08)] outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80"
+          className="flex min-h-[22rem] flex-col items-center justify-center gap-6 rounded-[20px] border border-line-card bg-card p-6 outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-80"
         >
           <span lang="zh-CN" className="font-hanzi text-[5.5rem] leading-none font-semibold sm:text-[7rem]">
             {current.word.hanzi}
@@ -166,7 +166,7 @@ export function FlashcardSession({ items, today, nextDueDate }: Props) {
             ref={backRef}
             tabIndex={-1}
             aria-label={`Mặt sau thẻ ${current.word.hanzi}`}
-            className="flex flex-col gap-4 rounded-[20px] bg-card p-4 shadow-[0_8px_24px_rgb(0_0_0/0.08)] outline-none sm:p-6"
+            className="flex flex-col gap-4 rounded-[20px] border border-line-card bg-card p-4 outline-none sm:p-6"
           >
             <WordDetails word={current.word} />
             <FalseFriendNote word={current.word} />
@@ -223,7 +223,7 @@ export function FlashcardSession({ items, today, nextDueDate }: Props) {
 function SessionSummary({ reviewed, remembered }: { reviewed: number; remembered: number }) {
   const rate = reviewed > 0 ? Math.round((remembered / reviewed) * 100) : 0;
   return (
-    <div role="status" className="flex flex-col items-center gap-4 rounded-[20px] bg-card p-6 text-center">
+    <div role="status" className="flex flex-col items-center gap-4 rounded-[20px] border border-line-card bg-card p-6 text-center">
       <CircleCheck className="size-12 text-green" aria-hidden />
       <h2 className="text-title2">Bạn đã ôn xong lượt hôm nay</h2>
       <dl className="grid w-full max-w-sm grid-cols-2 gap-3">
@@ -259,7 +259,7 @@ function NothingDue({ today, nextDueDate }: { today: string; nextDueDate: string
         ? `ngày mai (${formatDateVN(nextDueDate)})`
         : formatDateVN(nextDueDate);
   return (
-    <div role="status" className="flex flex-col items-center gap-3 rounded-[20px] bg-card p-6 text-center">
+    <div role="status" className="flex flex-col items-center gap-3 rounded-[20px] border border-line-card bg-card p-6 text-center">
       <CalendarCheck className="size-12 text-primary" aria-hidden />
       {when ? (
         <>

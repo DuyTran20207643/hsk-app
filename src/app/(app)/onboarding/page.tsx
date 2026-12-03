@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDaysISO, todayISO, validateExamDate, type DailyMinutes } from "@/lib/plan";
 import { GoalForm, type LevelOption } from "./goal-form";
 
-export const metadata: Metadata = { title: "Đặt mục tiêu ôn thi · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Đặt mục tiêu ôn thi · Kim Bảng" };
 
 // Mockup: docs/mockups/03-dat-muc-tieu.png
 export default function OnboardingPage() {

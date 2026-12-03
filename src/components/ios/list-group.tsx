@@ -18,7 +18,7 @@ export function ListGroup({
           {header}
         </h2>
       )}
-      <div className="overflow-hidden rounded-xl bg-card">{children}</div>
+      <div className="overflow-hidden rounded-xl border border-line-card bg-card">{children}</div>
       {footer && <p className="mt-1.5 px-4 text-footnote text-muted-foreground">{footer}</p>}
     </section>
   );

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { segmentItemClass, segmentTrackClass } from "@/components/ios/segment-styles";
 
 export type NavTab = {
   href: string;
@@ -14,7 +13,7 @@ export type NavTab = {
 
 type Props = { tabs: NavTab[]; label: string };
 
-// Thanh điều hướng dạng segmented control (mockup 04-trang-chu.png, 16a-quan-tri-tu-vung.png)
+// Thanh điều hướng kiểu Kim Bảng: chữ thường màu mực nhạt; mục đang mở in đậm, có vạch chu sa bên dưới.
 // Đường dẫn hiện tại chỉ biết khi có người truy cập (trang có mã trong địa chỉ, ví dụ /practice/<mã phiên>),
 // nên phần tô sáng mục đang mở nằm trong Suspense; trong lúc chờ thì hiện các mục chưa tô sáng.
 export function NavTabs(props: Props) {
@@ -32,7 +31,7 @@ function ActiveTabs(props: Props) {
 
 function TabList({ tabs, label, pathname }: Props & { pathname: string | null }) {
   return (
-    <nav aria-label={label} className={cn(segmentTrackClass, "overflow-x-auto")}>
+    <nav aria-label={label} className="-mx-1 flex overflow-x-auto">
       {tabs.map((tab) => {
         const active =
           pathname !== null && (tab.match ?? [tab.href]).some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -41,9 +40,19 @@ function TabList({ tabs, label, pathname }: Props & { pathname: string | null })
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={segmentItemClass(active)}
+            className={cn(
+              "relative flex min-h-11 shrink-0 items-center px-3 text-subheadline whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ink",
+              active ? "font-semibold text-ink" : "text-ink-soft hover:text-ink",
+            )}
           >
             {tab.label}
+            <span
+              aria-hidden
+              className={cn(
+                "absolute inset-x-3 bottom-1 h-0.5 rounded-full",
+                active ? "bg-cinnabar" : "bg-transparent",
+              )}
+            />
           </Link>
         );
       })}

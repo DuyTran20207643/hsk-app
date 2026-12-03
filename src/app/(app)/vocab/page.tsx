@@ -11,7 +11,7 @@ import { parseVocabFilters } from "./filters";
 import { loadVocabBatch } from "./queries";
 import { VocabBrowser } from "./vocab-browser";
 
-export const metadata: Metadata = { title: "Sổ từ · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Sổ từ · Kim Bảng" };
 
 // Mockup: docs/mockups/09-so-tu.png (lưới từ), 08b-the-tu-mat-sau.png (bố cục sheet chi tiết)
 // Use case UC04 — Tra cứu sổ từ.

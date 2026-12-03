@@ -30,7 +30,7 @@ export function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-[60] min-h-dvh bg-black/30 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/60" />
+        <AlertDialog.Backdrop className="fixed inset-0 z-[60] min-h-dvh bg-black/30 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-[60] w-[calc(100vw-3rem)] max-w-[300px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[14px] bg-popover text-center shadow-2xl outline-none transition-[scale,opacity] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-105 data-starting-style:opacity-0">
           <div className="px-4 pt-5 pb-4">
             <AlertDialog.Title className="text-headline">{title}</AlertDialog.Title>

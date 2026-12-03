@@ -1,6 +1,5 @@
 import { HeaderBar, Logo } from "./header-bar";
 import { NavTabs, type NavTab } from "./nav-tabs";
-import { ThemeToggle } from "./theme-toggle";
 import { UserMenuSlot } from "./user-menu-slot";
 
 const LEARNER_TABS: NavTab[] = [
@@ -19,7 +18,6 @@ export function AppHeader() {
       center={<NavTabs tabs={LEARNER_TABS} label="Điều hướng chính" />}
       right={
         <>
-          <ThemeToggle />
           <UserMenuSlot />
         </>
       }

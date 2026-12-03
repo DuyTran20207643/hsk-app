@@ -1,6 +1,5 @@
 import { HeaderBar, Logo } from "./header-bar";
 import { NavTabs, type NavTab } from "./nav-tabs";
-import { ThemeToggle } from "./theme-toggle";
 import { UserMenuSlot } from "./user-menu-slot";
 
 const ADMIN_TABS: NavTab[] = [
@@ -21,7 +20,6 @@ export function AdminHeader() {
       center={<NavTabs tabs={ADMIN_TABS} label="Điều hướng quản trị" />}
       right={
         <>
-          <ThemeToggle />
           <UserMenuSlot />
         </>
       }

@@ -2,7 +2,7 @@
 
 # Hệ thống quản trị ôn thi HSK
 
-Đồ án tốt nghiệp: website tự ôn thi HSK cấp 1–3 dành cho người Việt.
+Đồ án tốt nghiệp: website tự ôn thi HSK cấp 1–3 dành cho người Việt. Tên thương hiệu: **Kim Bảng (金榜)**, dòng phụ dưới logo **ÔN THI HSK** (tên đề tài trong README giữ nguyên).
 
 - Link chính thức (production): https://on-thi-hsk.vercel.app — deploy trên Vercel, tự build khi push lên `main`. Link cũ `hsk-app-sigma-five.vercel.app` tự chuyển hướng về đây; luôn dùng link chính thức khi cấu hình (ví dụ Supabase Auth → URL Configuration).
 
@@ -37,9 +37,11 @@ Mọi tính năng nên phục vụ ít nhất một trong ba điểm này:
 - Mã dạng `listening_long_dialogue` giữ nguyên, nhãn hiển thị là "Nghe đoạn nói ngắn".
 - **Đặt câu (`writing_sentence`, BR19)**: đạt khi câu có đúng từ cho sẵn, chỉ gồm chữ Hán và dấu câu, có ít nhất 5 chữ Hán. Chấm ở `src/lib/questions/sentence-rule.ts` và hàm SQL `grade_answer()` (song sinh, chung bộ test `grading-cases.ts`). Sau khi nộp, học viên xem câu mẫu và tự đánh giá (`answers.self_assessment`, ghi qua hàm `self_assess_answer()`); "Chưa đúng" tính là sai khi tìm điểm yếu nhưng không đổi điểm đã chấm.
 
-## Mockup giao diện (đã duyệt)
+## Design system Kim Bảng (đã duyệt)
 
-`docs/mockups/` chứa ảnh 16 màn hình đã được duyệt. **Trước khi dựng hoặc sửa một màn hình, luôn mở ảnh tương ứng để bám sát** bố cục, nội dung chữ và thứ tự các thành phần.
+`docs/mockups/kim-bang-design-system/kim-bang-design-system/` là chuẩn giao diện, **thay thế hoàn toàn** phong cách iOS 16 cũ. Đọc theo thứ tự: `BRAND.md` (định vị, giọng văn, màu, chữ, họa tiết, những điều không làm) → `tokens.css` → `COMPONENTS.md` → `reference/landing.html` và `reference/login.html` (hai trang chuẩn đối chiếu cho `/` và `/auth`).
+
+Bản thiết kế mọi màn hình theo Kim Bảng nằm trong Figma (file "Finance Domain Ref", Page 1, khung 00–16b). Ảnh PNG trong `docs/mockups/` (bảng dưới) là bố cục đã duyệt trước khi đổi thương hiệu: **vẫn dùng để bám bố cục, nội dung chữ và thứ tự thành phần**, còn màu, chữ, kiểu thẻ theo Kim Bảng.
 
 | Màn hình | Ảnh |
 | --- | --- |
@@ -65,7 +67,7 @@ Mọi tính năng nên phục vụ ít nhất một trong ba điểm này:
 - Next.js (App Router) + TypeScript, mã nguồn trong `src/`
 - Tailwind CSS v4 + shadcn/ui (component trong `src/components/ui/`)
 - Supabase (database PostgreSQL, đăng nhập, lưu trữ file) qua `@supabase/supabase-js` và `@supabase/ssr`
-- Font: giao diện dùng font hệ thống Apple (-apple-system, SF Pro Text) nếu có, nếu không thì Inter (tải qua `next/font`); KHÔNG nhúng tệp SF Pro (giấy phép chỉ cho thiết bị Apple). Chữ Hán và pinyin dùng PingFang SC / Noto Sans SC (class `font-hanzi`)
+- Font (tải qua `next/font` trong `src/app/layout.tsx`): **Inter** cho mọi chữ (class `font-sans`, mặc định); chữ Hán trong bài học dùng `font-hanzi` (Inter → Noto Sans SC); thư pháp **Ma Shan Zheng** (`font-brush`) **chỉ để trang trí**: logo 金, chữ 榜, 听 读 写, 金榜, 加油. Không bao giờ dùng thư pháp cho bài học hay đề thi.
 
 ## Cấu trúc chính
 
@@ -78,9 +80,11 @@ Mọi tính năng nên phục vụ ít nhất một trong ba điểm này:
 - `src/lib/auth/session.ts` — `getCurrentUser()` (người đang đăng nhập + vai trò), `getPostLoginPath()` (chưa có mục tiêu thì về `/onboarding`)
 - `src/app/(app)/` — các trang học viên (cần đăng nhập), dùng chung `AppHeader`
 - `src/app/(admin)/admin/` — các trang quản trị, dùng chung `AdminHeader`; `src/app/(admin)/layout.tsx` kiểm tra vai trò ở máy chủ cho mọi trang trong đó
-- `src/components/app-shell/` — `AppHeader`, `AdminHeader`, `PageTitle`, menu ảnh đại diện
-- `src/components/ios/` — thành phần iOS dùng chung: `WidgetCard`, `ListGroup` / `ListRow`, `SegmentedControl`, chip `HanVietChip` / `FalseFriendChip` / `StatusChip`
-- `src/components/ui/button.tsx` — nút iOS: `variant` filled / tinted / gray / plain / destructive, `size` lg / default / sm / icon; dùng cho `<Link>` qua `buttonVariants()`
+- `src/components/app-shell/` — `AppHeader`, `AdminHeader`, `PageTitle`, menu ảnh đại diện; thanh điều hướng: mục đang mở in đậm + vạch chu sa
+- `src/components/brand/` — thành phần riêng của Kim Bảng: `Logo` (con dấu 金 + "Kim Bảng" + "ÔN THI HSK"), `SealStamp` (dấu triện 通过), `LevelSelector` (chọn cấp 一 二 三), `TianZiGe` (ô điền tự 田字格), `BangArt` (cụm hình 榜 + cuộn bảng vàng + câu đối)
+- `public/illustrations/` — hình SVG sơn thủy, đàn chim, cuộn bảng vàng (đặt bằng `<img>`). Trúc thì vẽ thẳng vào trang bằng `InkBamboo` (`src/components/brand/ink-bamboo.tsx`, dữ liệu trong `ink-art.ts`) với overflow visible, vì `<img>` cắt mất lá vươn ra ngoài khung. Cách đặt xem `assets/README.md` trong design system
+- `src/components/ios/` — thành phần dùng chung (tên thư mục giữ từ bản cũ, kiểu dáng đã theo Kim Bảng): `WidgetCard`, `ListGroup` / `ListRow`, `SegmentedControl`, chip `HanVietChip` / `FalseFriendChip` / `StatusChip`
+- `src/components/ui/button.tsx` — nút Kim Bảng: `variant` filled (chu sa, hành động chính) / ink (nền mực) / tinted (viền mực) / gray / plain (chữ nâu) / destructive, `size` lg / default / sm / icon; dùng cho `<Link>` qua `buttonVariants()`
 - `src/components/ios/sheet.tsx` (`Sheet`, `FormGroup`, `FormRow`), `switch.tsx`, `confirm-dialog.tsx` — sheet bật lên, công tắc, hộp xác nhận kiểu iOS (dựng trên Base UI)
 - `src/lib/pinyin.ts` — đổi pinyin số → dấu thanh (`normalizePinyin`), pinyin trơn để tìm / so trùng (`plainPinyin`, khớp cột `words.pinyin_plain`)
 - `src/lib/words/` — `word-input.ts` (kiểm tra một từ: BR12, khóa trùng BR13, giới hạn ảnh), `import.ts` (cột file Excel, đọc level / is_false_friend)
@@ -92,17 +96,22 @@ Mọi tính năng nên phục vụ ít nhất một trong ba điểm này:
 - `src/lib/plan.ts` — quy tắc lộ trình (BR01 ngày thi 7–365 ngày, BR02 số từ mới / thời gian mỗi ngày); dùng chung cho `/onboarding` và `/roadmap`
 - Cache Components đang bật: code đọc cookie / phiên đăng nhập phải nằm trong `<Suspense>`
 - `supabase/migrations/` — các file migration SQL của database
-- `docs/mockups/` — ảnh mockup 16 màn hình đã duyệt
+- `docs/mockups/` — ảnh mockup 16 màn hình (bố cục) và design system Kim Bảng
 
 ## Quy tắc
 
 ### Giao diện
 
-- Phong cách **iOS 16**: bám theo mockup trong `docs/mockups/`. Ưu tiên dùng thành phần có sẵn trong `src/components/ios/` và `src/components/app-shell/` trước khi tự viết mới.
-- Màu: chỉ dùng biến trong `globals.css` (`bg-background`, `bg-card`, `bg-muted`, `text-primary`, `bg-secondary`, `text-muted-foreground`, `text-green` / `bg-green-fill`, `bg-red-fill`, `text-orange` / `bg-orange-fill`, `bg-bar`…), không ghi mã màu trực tiếp. Chế độ tối bật bằng `<html data-theme="dark">` (biến thể `dark:`). Mặc định giao diện theo cài đặt của máy; người dùng đổi bằng nút `ThemeToggle` cạnh ảnh đại diện, lựa chọn lưu trong localStorage (`src/lib/theme.ts`).
-- Chữ: dùng thang chữ iOS `text-large-title`, `text-title1/2/3`, `text-headline`, `text-body`, `text-subheadline`, `text-footnote`, `text-caption` thay cho `text-sm`, `text-xl`… Thêm cỡ chữ mới thì phải khai báo cả trong `src/lib/utils.ts`, nếu không `cn()` sẽ xóa nhầm class màu chữ.
-- Biểu tượng: lucide-react (nét 1.75 đã đặt sẵn). Mọi vùng bấm tối thiểu **44×44px**. Đúng / sai luôn kèm **biểu tượng và chữ**, không chỉ dùng màu (dùng `StatusChip`).
-- Giao diện, thông báo lỗi, nội dung hiển thị: **toàn bộ tiếng Việt**, xưng **"bạn"** với người dùng. Chữ Hán đặt trong phần tử có `lang="zh-CN"` và class `font-hanzi`.
+- Phong cách **Kim Bảng: tranh thủy mặc trên giấy ngà** (xem `BRAND.md`). Nền giấy, chữ mực, chu sa chỉ làm điểm nhấn. Ưu tiên dùng thành phần có sẵn trong `src/components/brand/`, `src/components/ios/` và `src/components/app-shell/` trước khi tự viết mới.
+- Màu: chỉ dùng biến trong `globals.css`, không ghi mã màu trực tiếp. Tên theo design system: `bg-paper` / `bg-paper-raised` / `bg-paper-card` / `bg-paper-sunk`, `bg-kraft`, `text-ink` / `text-ink-body` / `text-ink-muted` (chữ "text-body" đã là cỡ chữ nên màu đoạn văn là `text-ink-body`), `border-line` / `border-line-card` / `border-line-input`, `text-cinnabar`, `bg-gold`… Tên chung cũ (`bg-card`, `bg-muted`, `text-primary`, `text-green`, `bg-red-fill`, `bg-orange-fill`…) vẫn dùng được, đã trỏ sang màu Kim Bảng.
+- **Chỉ một màu nhấn: chu sa** (`cinnabar`): nút chính, eyebrow, dấu 通过, chấm chọn. Không dùng làm nền khối lớn. Vàng chỉ cho hình bảng vàng, không dùng cho chữ. **Không dùng màu xanh lá**: đúng = mực + dấu ✓, sai = chu sa + dấu ✗; "Dễ nhầm" / "Điểm yếu" = nền kraft.
+- **Chỉ có giao diện sáng**, không có chế độ tối (không dùng biến thể `dark:`).
+- Thẻ: nền `paper-card`, viền `border-card`, **không đổ bóng** (trừ thẻ bảng vàng dùng `shadow-float`). Ô nhập liệu có viền focus `2px solid ink` (đã đặt sẵn trong `globals.css`).
+- Họa tiết trúc / sơn thủy / chim **chỉ ở hero, khối thương hiệu và dải cuối trang**, không đặt sau chữ; các section nội dung để nền trơn. Không dùng rồng, đèn lồng, chữ Hán chìm cỡ lớn.
+- Chữ: dùng thang chữ `text-large-title`, `text-title1/2/3`, `text-headline`, `text-body`, `text-subheadline`, `text-footnote`, `text-caption` thay cho `text-sm`, `text-xl`… Thêm cỡ chữ mới thì phải khai báo cả trong `src/lib/utils.ts`, nếu không `cn()` sẽ xóa nhầm class màu chữ.
+- Biểu tượng: lucide-react (nét 2px đã đặt sẵn). Mọi vùng bấm tối thiểu **44×44px**. Đúng / sai luôn kèm **biểu tượng và chữ**, không chỉ dùng màu (dùng `StatusChip`).
+- Giao diện, thông báo lỗi, nội dung hiển thị: **toàn bộ tiếng Việt**, xưng **"bạn"** với người dùng, câu ngắn, nút là động từ. Chữ Hán đặt trong phần tử có `lang="zh-CN"` và class `font-hanzi`.
+- **Không bịa số liệu** (ví dụ "10.000+ học viên"): số đề, số câu lấy từ database; chỗ chưa có thì ẩn.
 - **Không dùng emoji** trong giao diện (dùng icon, ví dụ lucide, nếu cần).
 - **Không có** XP, streak hay huy hiệu (không làm các cơ chế game hóa này).
 

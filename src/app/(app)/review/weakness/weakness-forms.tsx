@@ -39,7 +39,7 @@ export function WeaknessChoices({ choices, total }: { choices: WeaknessChoice[];
 
   return (
     <form action={action} className="flex flex-col gap-3">
-      <ol aria-label="Điểm yếu nặng nhất" className="flex flex-col overflow-hidden rounded-[20px] bg-card">
+      <ol aria-label="Điểm yếu nặng nhất" className="flex flex-col overflow-hidden rounded-[20px] border border-line-card bg-card">
         {choices.map((c, i) => (
           <li key={c.key} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:px-5">
             <span className="w-6 text-headline text-muted-foreground tabular-nums">{i + 1}.</span>

@@ -518,7 +518,7 @@ export function QuestionSheet(props: Props) {
                     <div key={i} className="flex flex-col gap-1.5">
                       <div
                         className={cn(
-                          "relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-card ring-2",
+                          "relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-line-card bg-card ring-2",
                           fields.answerIndex === i ? "ring-green" : "ring-transparent",
                         )}
                       >
@@ -604,7 +604,7 @@ export function QuestionSheet(props: Props) {
           <h3 id={`${id}-preview`} className="px-4 text-footnote font-semibold tracking-wide text-muted-foreground uppercase">
             Xem trước như học viên thấy
           </h3>
-          <div className="flex flex-col gap-4 rounded-[20px] bg-card p-5">
+          <div className="flex flex-col gap-4 rounded-[20px] border border-line-card bg-card p-5">
             {preview && (
               <QuestionView
                 key={type}
@@ -709,7 +709,7 @@ function OptionsEditor({
       <h3 id={`${id}-options`} className="px-4 text-footnote font-semibold tracking-wide text-muted-foreground uppercase">
         Lựa chọn ({min === max ? `đúng ${min}` : `${min}–${max}`}) · bấm chữ cái để chọn đáp án đúng
       </h3>
-      <div role="radiogroup" aria-labelledby={`${id}-options`} className="overflow-hidden rounded-xl bg-card">
+      <div role="radiogroup" aria-labelledby={`${id}-options`} className="overflow-hidden rounded-xl border border-line-card bg-card">
         {options.map((option, i) => (
           <div key={i} className="group/row pl-2">
             <div className="flex flex-col border-b border-border pr-2 group-last/row:border-b-0">

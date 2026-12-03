@@ -2,96 +2,85 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Chế độ tối: bật khi <html data-theme="dark">.
-   Script trong src/app/layout.tsx đặt data-theme trước khi trang hiện ra:
-   theo lựa chọn của người dùng (nút sáng / tối cạnh ảnh đại diện),
-   nếu chưa chọn thì theo cài đặt của máy (prefers-color-scheme). */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 /* =====================================================================
-   Design system phong cách iOS 16
-   1. Bảng màu gốc (--ios-*) cho chế độ sáng / tối
-   2. Gán vào biến của shadcn/ui (--background, --primary…)
-   3. Đưa vào Tailwind (bg-card, text-primary, bg-green-fill…)
+   Design system Kim Bảng (金榜) — tranh thủy mặc trên giấy ngà.
+   Nguồn: docs/mockups/kim-bang-design-system/ (tokens.css, BRAND.md).
+   Chỉ có MỘT giao diện sáng (Giấy), không có chế độ tối.
+   1. Bảng màu gốc Kim Bảng (--kb-*)
+   2. Gán vào biến của shadcn/ui và biến dùng chung (--background, --primary…)
+   3. Đưa vào Tailwind (bg-paper, text-cinnabar, bg-card, text-primary…)
    ===================================================================== */
 
 :root {
-  /* 1. Bảng màu gốc — chế độ sáng */
-  --ios-bg-grouped: #f2f2f7;
-  --ios-bg-card: #ffffff;
-  --ios-bg-elevated: #ffffff;
-  --ios-fill: #e9e9ee;
-  --ios-separator: #c6c6c8;
-  --ios-separator-strong: #8e8e93;
-  --ios-label: #000000;
-  --ios-label-secondary: #6c6c70;
-  --ios-tint: #0066cc;
-  --ios-on-tint: #ffffff;
-  --ios-tint-fill: #e5effa;
-  --ios-red: #d70015;
-  --ios-red-fill: #ffe9e8;
-  --ios-green: #1f7a36;
-  --ios-green-fill: #e6f6ea;
-  --ios-orange: #c93400;
-  --ios-orange-fill: #fff2e0;
-  --ios-bar: #f9f9f9f0;
+  /* 1. Bảng màu gốc */
+  --kb-paper: #f5efe3;
+  --kb-paper-raised: #fbf7ef;
+  --kb-paper-card: #fffdf8;
+  --kb-paper-sunk: #ede3d1;
+  --kb-kraft: #e6d3b3;
+  --kb-kraft-deep: #d9c2a0;
+  --kb-kraft-ink: #3d2f22;
+  --kb-kraft-ink-muted: #5a4434;
+  --kb-tan: #c4a57d;
+  --kb-brown: #8c6a47;
+  --kb-brown-deep: #6b4a2e;
+  --kb-ink: #1f1a17;
+  --kb-ink-soft: #3d332b;
+  --kb-text-body: #4a3f36;
+  --kb-text-muted: #5a4e44;
+  --kb-text-subtle: #8c7b6b; /* chỉ 3.55:1, dùng cho chú thích trang trí */
+  --kb-text-disabled: #c9bba8;
+  --kb-placeholder: #9a8b7c;
+  --kb-border: #e6d9c3;
+  --kb-border-card: #e0d1b8;
+  --kb-border-input: #d9c9b0;
+  --kb-cinnabar: #a8322a;
+  --kb-on-cinnabar: #fbf7ef;
+  /* Nền nhạt của chu sa, dùng cho hộp báo lỗi / câu sai (cinnabar 10% trên giấy) */
+  --kb-cinnabar-fill: #f1ddd3;
+  --kb-gold: #e2b84f;
+  --kb-gold-paper: #f6e7bf;
+  --kb-gold-ink: #b08d57;
+  --kb-gold-on-ink: #e6c27a;
+  --kb-on-ink: #f5efe3;
+  --kb-on-ink-muted: #d9ccb8;
+  --kb-halo-gold: rgba(226, 184, 79, 0.16);
+  --kb-shadow-float: 0 24px 48px rgba(107, 74, 46, 0.14), 0 2px 6px rgba(107, 74, 46, 0.08);
 
-  /* 2. Biến của shadcn/ui */
-  --background: var(--ios-bg-grouped);
-  --foreground: var(--ios-label);
-  --card: var(--ios-bg-card);
-  --card-foreground: var(--ios-label);
-  --popover: var(--ios-bg-elevated);
-  --popover-foreground: var(--ios-label);
-  --primary: var(--ios-tint);
-  --primary-foreground: var(--ios-on-tint);
-  /* Nền tint-fill: chữ trên nền này dùng màu tint */
-  --secondary: var(--ios-tint-fill);
-  --secondary-foreground: var(--ios-tint);
-  --accent: var(--ios-tint-fill);
-  --accent-foreground: var(--ios-tint);
-  --muted: var(--ios-fill);
-  --muted-foreground: var(--ios-label-secondary);
-  --destructive: var(--ios-red);
-  --border: var(--ios-separator);
-  --input: var(--ios-separator-strong);
-  --ring: var(--ios-tint);
+  /* 2. Biến của shadcn/ui — các trang cũ dùng những tên này nên tự đổi sang màu Kim Bảng */
+  --background: var(--kb-paper);
+  --foreground: var(--kb-ink);
+  --card: var(--kb-paper-card);
+  --card-foreground: var(--kb-ink);
+  --popover: var(--kb-paper-card);
+  --popover-foreground: var(--kb-ink);
+  --primary: var(--kb-cinnabar); /* màu nhấn duy nhất */
+  --primary-foreground: var(--kb-on-cinnabar);
+  --secondary: var(--kb-paper-sunk);
+  --secondary-foreground: var(--kb-cinnabar);
+  --accent: var(--kb-paper-sunk);
+  --accent-foreground: var(--kb-ink);
+  --muted: var(--kb-paper-sunk);
+  --muted-foreground: var(--kb-text-muted);
+  --destructive: var(--kb-cinnabar);
+  --border: var(--kb-border-card);
+  --input: var(--kb-border-input);
+  --ring: var(--kb-ink);
   --radius: 12px;
 
-  /* Biến riêng */
-  --green: var(--ios-green);
-  --green-fill: var(--ios-green-fill);
-  --red-fill: var(--ios-red-fill);
-  --orange: var(--ios-orange);
-  --orange-fill: var(--ios-orange-fill);
-  --bar: var(--ios-bar);
-}
-
-:root[data-theme="dark"] {
-  /* 1. Bảng màu gốc — chế độ tối (các biến ở mục 2 tự đổi theo) */
-  --ios-bg-grouped: #000000;
-  --ios-bg-card: #1c1c1e;
-  --ios-bg-elevated: #2c2c2e;
-  --ios-fill: #2c2c2e;
-  --ios-separator: #38383a;
-  --ios-separator-strong: #8e8e93;
-  --ios-label: #ffffff;
-  --ios-label-secondary: #98989f;
-  --ios-tint: #409cff;
-  --ios-on-tint: #000000;
-  --ios-tint-fill: #0d2a4a;
-  --ios-red: #ff6961;
-  --ios-red-fill: #3d1412;
-  --ios-green: #30d158;
-  --ios-green-fill: #0f3319;
-  --ios-orange: #ff9f0a;
-  --ios-orange-fill: #3a2508;
-  --ios-bar: #1d1d1fe6;
-  color-scheme: dark;
+  /* Biến riêng của dự án.
+     Đúng = mực + dấu ✓, sai = chu sa + dấu ✗ (không dùng màu xanh lá).
+     "Dễ nhầm" / "Điểm yếu" = nền kraft, chữ nâu đậm. */
+  --green: var(--kb-ink);
+  --green-fill: var(--kb-paper-sunk);
+  --red-fill: var(--kb-cinnabar-fill);
+  --orange: var(--kb-kraft-ink);
+  --orange-fill: var(--kb-kraft);
+  --bar: rgb(245 239 227 / 0.92);
 }
 
 @theme inline {
-  /* 3. Màu dùng trong Tailwind */
+  /* 3. Màu dùng trong Tailwind — tên chung */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -117,15 +106,50 @@
   --color-orange-fill: var(--orange-fill);
   --color-bar: var(--bar);
 
-  /* Font: chữ giao diện dùng font hệ thống của Apple nếu có, nếu không thì Inter.
-     Không nhúng SF Pro (giấy phép chỉ cho thiết bị Apple).
-     Chữ Hán trong đoạn văn tự rơi xuống PingFang SC / Noto Sans SC. */
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI",
-    Roboto, "PingFang SC", var(--font-noto-sans-sc), sans-serif;
+  /* Màu Kim Bảng đặt tên theo design system (bg-paper, text-cinnabar, border-line…).
+     Chữ "text-body" đã là cỡ chữ nên màu chữ đoạn văn tên là text-ink-body. */
+  --color-paper: var(--kb-paper);
+  --color-paper-raised: var(--kb-paper-raised);
+  --color-paper-card: var(--kb-paper-card);
+  --color-paper-sunk: var(--kb-paper-sunk);
+  --color-kraft: var(--kb-kraft);
+  --color-kraft-deep: var(--kb-kraft-deep);
+  --color-kraft-ink: var(--kb-kraft-ink);
+  --color-kraft-ink-muted: var(--kb-kraft-ink-muted);
+  --color-tan: var(--kb-tan);
+  --color-brown: var(--kb-brown);
+  --color-brown-deep: var(--kb-brown-deep);
+  --color-ink: var(--kb-ink);
+  --color-ink-soft: var(--kb-ink-soft);
+  --color-ink-body: var(--kb-text-body);
+  --color-ink-muted: var(--kb-text-muted);
+  --color-ink-subtle: var(--kb-text-subtle);
+  --color-ink-disabled: var(--kb-text-disabled);
+  --color-placeholder: var(--kb-placeholder);
+  --color-line: var(--kb-border);
+  --color-line-card: var(--kb-border-card);
+  --color-line-input: var(--kb-border-input);
+  --color-cinnabar: var(--kb-cinnabar);
+  --color-on-cinnabar: var(--kb-on-cinnabar);
+  --color-cinnabar-fill: var(--kb-cinnabar-fill);
+  --color-gold: var(--kb-gold);
+  --color-gold-paper: var(--kb-gold-paper);
+  --color-gold-ink: var(--kb-gold-ink);
+  --color-gold-on-ink: var(--kb-gold-on-ink);
+  --color-on-ink: var(--kb-on-ink);
+  --color-on-ink-muted: var(--kb-on-ink-muted);
+  --color-halo-gold: var(--kb-halo-gold);
+
+  --shadow-float: var(--kb-shadow-float);
+
+  /* Font (tải qua next/font trong src/app/layout.tsx):
+     - font-sans: Inter cho mọi chữ Latin / tiếng Việt / pinyin
+     - font-hanzi: chữ Hán trong bài học (Inter đứng đầu, chữ Hán rơi xuống Noto Sans SC)
+     - font-brush: thư pháp Ma Shan Zheng, CHỈ để trang trí (logo 金, 榜, 听读写, 金榜, 加油) */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  /* class font-hanzi: chữ Hán và pinyin */
-  --font-hanzi: "PingFang SC", var(--font-noto-sans-sc), sans-serif;
+  --font-hanzi: var(--font-inter), var(--font-noto-sans-sc), "PingFang SC", sans-serif;
+  --font-brush: var(--font-ma-shan-zheng), var(--font-noto-sans-sc), sans-serif;
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -136,7 +160,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Thang chữ iOS: class text-large-title, text-title1 … text-caption (cỡ / chiều cao dòng) */
+/* Thang chữ (giữ tên cũ để các trang không phải đổi): text-large-title, text-title1 … text-caption */
 @theme {
   --text-large-title: 2.125rem; /* 34px */
   --text-large-title--line-height: 2.5625rem; /* 41px */
@@ -151,9 +175,9 @@
   --text-headline--line-height: 1.375rem; /* 22px */
   --text-headline--font-weight: 600;
   --text-body: 1.0625rem; /* 17px */
-  --text-body--line-height: 1.375rem; /* 22px */
+  --text-body--line-height: 1.625rem; /* 26px */
   --text-subheadline: 0.9375rem; /* 15px */
-  --text-subheadline--line-height: 1.25rem; /* 20px */
+  --text-subheadline--line-height: 1.375rem; /* 22px */
   --text-footnote: 0.8125rem; /* 13px */
   --text-footnote--line-height: 1.125rem; /* 18px */
   --text-caption: 0.75rem; /* 12px */
@@ -167,12 +191,23 @@
   html {
     @apply font-sans;
     -webkit-font-smoothing: antialiased;
+    color-scheme: light;
   }
   body {
     @apply bg-background text-body text-foreground;
   }
-  /* Biểu tượng lucide-react: nét 1.75 như SF Symbols */
+  /* Biểu tượng lucide-react: nét 2px, đầu tròn (BRAND.md mục 8) */
   svg.lucide {
-    stroke-width: 1.75;
+    stroke-width: 2;
+  }
+  ::placeholder {
+    color: var(--kb-placeholder);
+  }
+  /* Ô nhập liệu: viền focus 2px màu mực để đủ tương phản (HUONG-DAN-CLAUDE-CODE.md) */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--kb-ink);
+    outline-offset: 1px;
   }
 }

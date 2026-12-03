@@ -40,7 +40,7 @@ export function WordDetailSheet({ open, onOpenChange, word, levelName, dueDate, 
     >
       {word && (
         <div className="flex flex-col gap-4">
-          <div className="rounded-[20px] bg-card p-4">
+          <div className="rounded-[20px] border border-line-card bg-card p-4">
             <WordDetails word={word} levelName={levelName} />
           </div>
 
@@ -70,7 +70,7 @@ function ReviewAction({
 
   if (dueDate) {
     return (
-      <div role="status" className="flex items-center gap-3 rounded-[14px] bg-card px-4 py-3">
+      <div role="status" className="flex items-center gap-3 rounded-[14px] border border-line-card bg-card px-4 py-3">
         <BookmarkCheck className="size-6 shrink-0 text-primary" aria-hidden />
         <div className="flex flex-col">
           <p className="text-headline">Đã có trong bộ ôn tập</p>

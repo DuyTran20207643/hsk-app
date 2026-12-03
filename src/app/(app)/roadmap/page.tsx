@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/app-shell/page-title";
 
-export const metadata: Metadata = { title: "Lộ trình · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Lộ trình · Kim Bảng" };
 
 // Trang tạm. Khi làm thật, bám theo mockup: docs/mockups/05a-lo-trinh.png
 export default function RoadmapPage() {

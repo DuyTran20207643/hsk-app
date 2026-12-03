@@ -6,7 +6,7 @@ import { getLevelOptions } from "@/lib/lookups";
 import { createClient } from "@/lib/supabase/server";
 import { GrammarManager } from "./grammar-manager";
 
-export const metadata: Metadata = { title: "Quản trị ngữ pháp · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Quản trị ngữ pháp · Kim Bảng" };
 
 // Use case UC19 — Quản trị ngữ pháp. Cùng kiểu với /admin/words (16a, 16b);
 // khung xem trước dùng chung giao diện với trang học viên /grammar (10-ngu-phap.png).

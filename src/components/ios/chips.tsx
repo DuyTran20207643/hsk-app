@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 
 const chipBase = "inline-flex items-center gap-1 rounded-md px-2 py-0.5 whitespace-nowrap";
 
-// Âm Hán Việt của từ: chữ tint trên nền tint-fill (điểm khác biệt A)
+// Âm Hán Việt của từ: chip viền chu sa, chữ chu sa (điểm khác biệt A)
 export function HanVietChip({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn(chipBase, "bg-secondary text-subheadline font-semibold text-primary", className)}>
+    <span className={cn(chipBase, "rounded-[6px] border border-cinnabar text-subheadline font-medium text-cinnabar", className)}>
       {children}
     </span>
   );

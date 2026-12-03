@@ -162,7 +162,7 @@ export function PracticeSession({ session, title, backHref, backLabel, notice, c
       )}
 
       {notice && !finished && (
-        <p className="flex items-start gap-2 rounded-xl bg-card px-4 py-3 text-subheadline text-muted-foreground">
+        <p className="flex items-start gap-2 rounded-xl border border-line-card bg-card px-4 py-3 text-subheadline text-muted-foreground">
           <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
           {notice}
         </p>
@@ -176,14 +176,14 @@ export function PracticeSession({ session, title, backHref, backLabel, notice, c
       )}
 
       {total === 0 ? (
-        <div role="status" className="rounded-[20px] bg-card p-6 text-center text-body text-muted-foreground">
+        <div role="status" className="rounded-[20px] border border-line-card bg-card p-6 text-center text-body text-muted-foreground">
           Phiên này không còn câu hỏi nào.
         </div>
       ) : finished ? (
         <Summary questions={summaryQuestions} backHref={backHref} backLabel={backLabel} comparison={comparison ?? null} />
       ) : !current ? (
         // Đã trả lời hết nhưng chưa bấm xem kết quả (ví dụ đóng trang giữa chừng)
-        <div role="status" className="flex flex-col items-center gap-3 rounded-[20px] bg-card p-6 text-center">
+        <div role="status" className="flex flex-col items-center gap-3 rounded-[20px] border border-line-card bg-card p-6 text-center">
           <CircleCheck className="size-12 text-green" aria-hidden />
           <h2 className="text-title2">Bạn đã trả lời hết {total} câu</h2>
           <Button onClick={finish} disabled={isPending}>
@@ -196,7 +196,7 @@ export function PracticeSession({ session, title, backHref, backLabel, notice, c
             ref={cardRef}
             tabIndex={-1}
             aria-label={`Câu ${index + 1} trên ${total}`}
-            className="flex flex-col gap-4 rounded-[20px] bg-card p-4 outline-none sm:p-6"
+            className="flex flex-col gap-4 rounded-[20px] border border-line-card bg-card p-4 outline-none sm:p-6"
           >
             <span className="self-center rounded-md bg-muted px-2 py-0.5 text-caption font-semibold tracking-wide text-muted-foreground uppercase">
               {SKILL_LABEL[current.skill]}
@@ -338,7 +338,7 @@ function SelfAssessment({
   onChange: (correct: boolean) => void;
 }) {
   return (
-    <section aria-labelledby="self-assess-heading" className="flex flex-col gap-3 rounded-[20px] bg-card p-4">
+    <section aria-labelledby="self-assess-heading" className="flex flex-col gap-3 rounded-[20px] border border-line-card bg-card p-4">
       <h3 id="self-assess-heading" className="text-headline">
         Bạn so câu của mình với câu mẫu nhé
       </h3>
@@ -411,7 +411,7 @@ function Comparison({ questions, baseline, subject }: { questions: SessionQuesti
   const diff = now - baseline;
   const Trend = diff > 0 ? TrendingUp : diff < 0 ? TrendingDown : Minus;
   return (
-    <section aria-labelledby="compare-heading" className="flex flex-col gap-3 rounded-[20px] bg-card p-4 sm:p-6">
+    <section aria-labelledby="compare-heading" className="flex flex-col gap-3 rounded-[20px] border border-line-card bg-card p-4 sm:p-6">
       <h3 id="compare-heading" className="text-headline">
         So với trước đó · {subject}
       </h3>
@@ -451,7 +451,7 @@ function Summary({
   const rate = s.answered > 0 ? Math.round((s.correct / s.answered) * 100) : 0;
   return (
     <div className="flex flex-col gap-4">
-      <div role="status" className="flex flex-col items-center gap-4 rounded-[20px] bg-card p-6 text-center">
+      <div role="status" className="flex flex-col items-center gap-4 rounded-[20px] border border-line-card bg-card p-6 text-center">
         <CircleCheck className="size-12 text-green" aria-hidden />
         <h2 className="text-title2">Bạn đã hoàn thành phiên này</h2>
         <dl className="grid w-full max-w-md grid-cols-3 gap-3">
@@ -478,7 +478,7 @@ function Summary({
 
       {comparison && <Comparison questions={questions} baseline={comparison.baseline} subject={comparison.subject} />}
 
-      <ol aria-label="Kết quả từng câu" className="flex flex-col overflow-hidden rounded-[20px] bg-card">
+      <ol aria-label="Kết quả từng câu" className="flex flex-col overflow-hidden rounded-[20px] border border-line-card bg-card">
         {questions.map((q, i) => (
           <li key={q.id} className="flex min-h-12 items-center gap-3 border-b border-border px-4 py-2 last:border-b-0">
             <span className="w-8 text-subheadline text-muted-foreground tabular-nums">{i + 1}.</span>

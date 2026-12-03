@@ -11,7 +11,7 @@ import { parseWeaknessKey, type WeaknessTarget } from "@/lib/weakness";
 import { loadWeaknessLabels } from "../../review/weakness-labels";
 import { loadSession } from "../queries";
 
-export const metadata: Metadata = { title: "Làm bài · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Làm bài · Kim Bảng" };
 
 // Trang làm bài của 3 chế độ trên trang Ôn tập: Ôn tổng hợp (mockup 07-on-tong-hop.png),
 // Luyện theo dạng câu, Ôn điểm yếu. Mở lại được phiên đang làm dở (địa chỉ có mã phiên).

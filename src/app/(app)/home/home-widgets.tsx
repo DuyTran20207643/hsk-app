@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { WordRow } from "@/lib/words/word-input";
 import { startMixedReview, startWeaknessReview, type ReviewFormState } from "../practice/actions";
 import { WordDetailSheet } from "../vocab/word-detail-sheet";
+import { TianZiGe } from "@/components/brand/tian-zi-ge";
 
 type TaskBase = { key: string; badge: string; title: string; subtitle: string; action: string };
 export type TodayTask =
@@ -20,7 +21,7 @@ export type TodayTask =
 // "Việc hôm nay": danh sách inset. Chỉ việc đầu tiên có nút filled, các việc sau bấm cả hàng (mũi tên).
 export function TodayTasks({ tasks }: { tasks: TodayTask[] }) {
   return (
-    <ul className="overflow-hidden rounded-xl bg-card">
+    <ul className="overflow-hidden rounded-xl border border-line-card bg-card">
       {tasks.map((task, i) => (
         <li key={task.key} className="group/row">
           {task.kind === "link" ? (
@@ -178,14 +179,12 @@ export function CharacterOfDayCard({
       <h2 id="char-heading" className="px-1 text-title2">
         Chữ của ngày
       </h2>
-      <div className="grid gap-4 rounded-[20px] bg-card p-5 md:grid-cols-[14rem_1fr] md:gap-6">
+      <div className="grid gap-4 rounded-[20px] border border-line-card bg-card p-5 md:grid-cols-[14rem_1fr] md:gap-6">
         <div className="flex flex-col items-center gap-2 text-center md:justify-center">
-          <div className="flex items-start gap-2">
-            <span lang="zh-CN" className="font-hanzi text-[6rem] leading-none font-semibold">
-              {character.hanzi}
-            </span>
-            <span className="mt-2 font-hanzi text-title3 text-muted-foreground">[{character.pinyin}]</span>
-          </div>
+          <TianZiGe className="size-40" textClassName="text-[6rem]">
+            {character.hanzi}
+          </TianZiGe>
+          <span className="font-hanzi text-title3 text-muted-foreground">{character.pinyin}</span>
           {character.hanViet?.trim() && <HanVietChip>{character.hanViet}</HanVietChip>}
           <p className="text-subheadline text-muted-foreground">
             {character.meaningVi} · {compounds.length} từ ghép trong {compoundLevelText}
@@ -236,7 +235,7 @@ export function FalseFriendCard({ word }: { word: WordRow }) {
       <h2 id="false-friend-heading" className="px-1 text-title2">
         Từ dễ nhầm hôm nay
       </h2>
-      <div className="flex flex-col gap-4 rounded-[20px] bg-card p-5 sm:flex-row sm:items-center sm:gap-6">
+      <div className="flex flex-col gap-4 rounded-[20px] border border-line-card bg-card p-5 sm:flex-row sm:items-center sm:gap-6">
         <div className="flex shrink-0 flex-col items-center sm:w-44">
           <span className="font-hanzi text-body text-muted-foreground">{word.pinyin}</span>
           <span lang="zh-CN" className="font-hanzi text-[4rem] leading-tight font-semibold">

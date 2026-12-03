@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { analyzeWeaknesses, correctRateByType, loadAnswerRecords, percent, recentAnswers, groupStats } from "@/lib/weakness";
 import { MixedReviewCard, TypePracticeList, type TypeRow } from "./review-forms";
 
-export const metadata: Metadata = { title: "Ôn tập · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Ôn tập · Kim Bảng" };
 
 // Trang Ôn tập (mockup docs/mockups/06-on-tap.png): Ôn tổng hợp, 4 lối tắt, Luyện theo dạng câu.
 // Mọi số liệu tính ở máy chủ; việc chọn câu hỏi nằm trong database (start_attempt, migration 0010).
@@ -252,7 +252,7 @@ function ShortcutCard({
   return (
     <Link
       href={href}
-      className="group flex min-h-36 flex-col justify-between gap-4 rounded-[20px] bg-card p-4 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-5"
+      className="group flex min-h-36 flex-col justify-between gap-4 rounded-[20px] border border-line-card bg-card p-4 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-5"
     >
       <span className="flex items-center gap-1 text-subheadline">
         <span lang="zh-CN" className="font-hanzi font-semibold">

@@ -299,7 +299,7 @@ export function GrammarSheet({ open, point, questionCount, levels, defaultLevelI
           <h3 id={`${id}-preview`} className="px-4 text-footnote font-semibold tracking-wide text-muted-foreground uppercase">
             Xem trước trên trang học viên
           </h3>
-          <div className="rounded-[20px] bg-card p-5">
+          <div className="rounded-[20px] border border-line-card bg-card p-5">
             <GrammarDetail
               point={{ levelName, title: form.title, structure: form.structure, explanation: form.explanation, examples: previewExamples }}
               stats={null}

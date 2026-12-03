@@ -10,7 +10,7 @@ import { getLevelOptions } from "@/lib/lookups";
 import { createClient } from "@/lib/supabase/server";
 import { GrammarBrowser } from "./grammar-browser";
 
-export const metadata: Metadata = { title: "Ngữ pháp · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Ngữ pháp · Kim Bảng" };
 
 // Mockup: docs/mockups/10-ngu-phap.png — Use case UC18, quy tắc điểm yếu BR10.
 export default function GrammarPage({ searchParams }: PageProps<"/grammar">) {

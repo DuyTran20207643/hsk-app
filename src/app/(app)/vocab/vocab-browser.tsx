@@ -264,7 +264,7 @@ function WordCard({
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      className="relative flex h-full w-full flex-col items-center gap-0.5 rounded-[20px] bg-card px-3 pt-5 pb-4 text-center outline-none transition-opacity hover:opacity-85 focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-70"
+      className="relative flex h-full w-full flex-col items-center gap-0.5 rounded-[20px] border border-line-card bg-card px-3 pt-5 pb-4 text-center outline-none transition-opacity hover:opacity-85 focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-70"
     >
       {inReview && (
         <span className="absolute top-2.5 right-2.5 text-primary">

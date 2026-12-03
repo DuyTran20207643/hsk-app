@@ -113,7 +113,7 @@ export function GrammarManager({ levels, levelId, points, questionCounts, loadEr
       </div>
 
       <div
-        className={cn("relative overflow-x-auto rounded-[20px] bg-card transition-opacity", isNavigating && "opacity-60")}
+        className={cn("relative overflow-x-auto rounded-[20px] border border-line-card bg-card transition-opacity", isNavigating && "opacity-60")}
         aria-busy={isNavigating}
       >
         <table className="w-full min-w-[820px] border-collapse text-left">

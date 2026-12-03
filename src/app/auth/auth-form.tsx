@@ -3,33 +3,35 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState, useState } from "react";
-import { ChevronLeft, CircleX, MailCheck } from "lucide-react";
-import { SegmentedControl } from "@/components/ios/segmented-control";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ChevronLeft, CircleX, Eye, EyeOff, MailCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { URL_ERROR_MESSAGES } from "@/lib/auth/messages";
 import { signIn, signUp, type AuthFormState } from "./actions";
 
-// Mockup: docs/mockups/02-dang-nhap.png
+// Form đăng nhập / đăng ký (chuẩn: reference/login.html).
+// Chuyển giữa hai chế độ bằng liên kết cuối form ("Tạo tài khoản" / "Đăng nhập").
 
 type Mode = "signin" | "signup";
 
-const MODE_OPTIONS = [
-  { value: "signin", label: "Đăng nhập" },
-  { value: "signup", label: "Đăng ký" },
-] as const;
-
-const COPY: Record<Mode, { title: string; subtitle: string; submit: string; pending: string }> = {
+const COPY: Record<
+  Mode,
+  { title: string; subtitle: string; submit: string; pending: string; switchText: string; switchLink: string }
+> = {
   signin: {
-    title: "Chào mừng trở lại",
-    subtitle: "Đăng nhập để tiếp tục lộ trình ôn thi của bạn.",
+    title: "Đăng nhập",
+    subtitle: "Chào mừng bạn quay lại.",
     submit: "Đăng nhập",
     pending: "Đang đăng nhập…",
+    switchText: "Chưa có tài khoản?",
+    switchLink: "Tạo tài khoản",
   },
   signup: {
     title: "Tạo tài khoản",
     subtitle: "Đăng ký miễn phí để bắt đầu lộ trình ôn thi của bạn.",
-    submit: "Đăng ký",
+    submit: "Tạo tài khoản",
     pending: "Đang tạo tài khoản…",
+    switchText: "Đã có tài khoản?",
+    switchLink: "Đăng nhập",
   },
 };
 
@@ -41,10 +43,11 @@ export function AuthForm() {
   const [mode, setMode] = useState<Mode>(
     searchParams.get("mode") === "signup" ? "signup" : "signin",
   );
-  // Giữ nội dung ô nhập khi chuyển tab hoặc khi gửi bị lỗi
+  // Giữ nội dung ô nhập khi chuyển chế độ hoặc khi gửi bị lỗi
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const [signInState, signInAction, signInPending] = useActionState<AuthFormState, FormData>(signIn, {});
   const [signUpState, signUpAction, signUpPending] = useActionState<AuthFormState, FormData>(signUp, {});
@@ -58,133 +61,118 @@ export function AuthForm() {
   const error = state.error ?? (hasSubmitted ? undefined : urlError);
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-7">
       <Link
         href="/"
-        className={buttonVariants({ variant: "plain", className: "-ml-3 w-fit gap-0.5 px-2 font-normal" })}
+        className="-ml-1 flex min-h-11 w-fit items-center gap-1.5 text-[15px] text-ink-muted hover:text-ink"
       >
-        <ChevronLeft aria-hidden />
-        Trang giới thiệu
+        <ChevronLeft className="size-4" aria-hidden />
+        Về trang giới thiệu
       </Link>
 
-      <div className="mt-6 flex flex-col items-center text-center">
-        <div
-          className="flex size-14 items-center justify-center rounded-[14px] bg-primary font-hanzi text-title1 text-primary-foreground"
-          lang="zh-CN"
-          aria-hidden
-        >
-          考
-        </div>
-        <h1 className="mt-4 text-large-title">{copy.title}</h1>
-        <p className="mt-1 text-subheadline text-muted-foreground">{copy.subtitle}</p>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-[36px] leading-[1.2] font-bold">{copy.title}</h1>
+        <p className="text-ink-muted">{copy.subtitle}</p>
       </div>
 
-      <SegmentedControl
-        className="mt-8"
-        label="Chọn đăng nhập hoặc đăng ký"
-        options={MODE_OPTIONS}
-        value={mode}
-        onChange={setMode}
-      />
-
-      <form
-        action={isSignUp ? signUpAction : signInAction}
-        noValidate
-        className="mt-6 flex flex-col"
-      >
+      <form action={isSignUp ? signUpAction : signInAction} noValidate className="flex flex-col gap-7">
         <input type="hidden" name="next" value={next} />
 
-        {/* Nhóm ô nhập kiểu danh sách iOS */}
-        <div className="overflow-hidden rounded-xl bg-card">
+        <div className="flex flex-col gap-5">
           {isSignUp && (
-            <Field
-              label="Họ tên"
-              name="fullName"
-              autoComplete="name"
-              placeholder="Nguyễn Văn A"
-              value={fullName}
-              onChange={setFullName}
-            />
+            <Field label="Họ tên" htmlFor="auth-fullName">
+              <input
+                id="auth-fullName"
+                name="fullName"
+                autoComplete="name"
+                placeholder="Nguyễn Văn A"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </Field>
           )}
-          <Field
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="ban@email.com"
-            value={email}
-            onChange={setEmail}
-          />
-          <Field
-            label="Mật khẩu"
-            name="password"
-            type="password"
-            autoComplete={isSignUp ? "new-password" : "current-password"}
-            placeholder="Ít nhất 8 ký tự"
-            value={password}
-            onChange={setPassword}
-          />
+          <Field label="Email" htmlFor="auth-email">
+            <input
+              id="auth-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="ban@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </Field>
+          <Field label="Mật khẩu" htmlFor="auth-password">
+            <div className="relative">
+              <input
+                id="auth-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={isSignUp ? "new-password" : "current-password"}
+                placeholder={isSignUp ? "Ít nhất 8 ký tự" : "Nhập mật khẩu"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`${INPUT_CLASS} pr-14`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                aria-pressed={showPassword}
+                className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-[10px] text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ink"
+              >
+                {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+              </button>
+            </div>
+          </Field>
         </div>
 
-        <div aria-live="polite">
+        <div aria-live="polite" className="empty:hidden">
           {error && (
-            <p className="mt-4 flex gap-2 rounded-xl bg-red-fill px-4 py-3 text-subheadline text-destructive">
+            <p className="flex gap-2 rounded-xl bg-red-fill px-4 py-3 text-subheadline text-cinnabar">
               <CircleX className="mt-px size-5 shrink-0" aria-hidden />
               {error}
             </p>
           )}
           {isSignUp && signUpState.success && (
-            <p className="mt-4 flex gap-2 rounded-xl bg-secondary px-4 py-3 text-subheadline text-primary">
+            <p className="flex gap-2 rounded-xl bg-paper-sunk px-4 py-3 text-subheadline text-ink">
               <MailCheck className="mt-px size-5 shrink-0" aria-hidden />
               {signUpState.success}
             </p>
           )}
         </div>
 
-        <Button type="submit" size="lg" disabled={pending} className="mt-6 w-full">
+        <Button type="submit" disabled={pending} className="min-h-[54px] w-full rounded-xl text-[17px]">
           {pending ? copy.pending : copy.submit}
         </Button>
       </form>
+
+      <p className="text-center text-[15px] text-ink-muted">
+        {copy.switchText}{" "}
+        <button
+          type="button"
+          onClick={() => setMode(isSignUp ? "signin" : "signup")}
+          className="min-h-11 font-semibold text-brown-deep underline underline-offset-4 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ink"
+        >
+          {copy.switchLink}
+        </button>
+      </p>
     </div>
   );
 }
 
-function Field({
-  label,
-  name,
-  type = "text",
-  autoComplete,
-  placeholder,
-  value,
-  onChange,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  autoComplete?: string;
-  placeholder?: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const id = `auth-${name}`;
+const INPUT_CLASS =
+  "h-[52px] w-full rounded-xl border border-line-input bg-paper-card px-4 text-[16px] text-ink";
+
+function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
-    // Hàng nhập kiểu iOS: đường phân cách thụt lề, hàng cuối không có
-    <div className="group/row pl-4">
-      <div className="flex min-h-11 items-center gap-3 border-b border-border pr-4 group-last/row:border-b-0">
-        <label htmlFor={id} className="w-24 shrink-0 py-3 text-body">
-          {label}
-        </label>
-        <input
-          id={id}
-          name={name}
-          type={type}
-          autoComplete={autoComplete}
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="min-w-0 flex-1 bg-transparent py-3 text-body outline-none placeholder:text-muted-foreground"
-        />
-      </div>
+    <div className="flex flex-col gap-2">
+      <label htmlFor={htmlFor} className="text-[15px] font-medium">
+        {label}
+      </label>
+      {children}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadSession } from "../queries";
 import { DevStartForm } from "./dev-start-form";
 
-export const metadata: Metadata = { title: "Thử bộ máy làm bài · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Thử bộ máy làm bài · Kim Bảng" };
 
 // Trang THỬ bộ máy phiên làm bài (nhiệm vụ 9), chỉ quản trị viên vào được.
 // Tạo phiên 5 câu ngẫu nhiên bằng đúng các hàm học viên sẽ dùng (start_attempt, submit_answer…).
@@ -58,7 +58,7 @@ async function DevLoader({ searchParams }: Pick<PageProps<"/practice/dev">, "sea
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageTitle eyebrow="Chỉ dành cho quản trị viên" title="Thử bộ máy làm bài" />
-      <section className="flex flex-col gap-3 rounded-[20px] bg-card p-4 sm:p-6">
+      <section className="flex flex-col gap-3 rounded-[20px] border border-line-card bg-card p-4 sm:p-6">
         <p className="text-body">
           Tạo một phiên 5 câu ngẫu nhiên trong ngân hàng câu hỏi (chỉ câu Đang dùng; bỏ câu Nghe – chọn tranh chưa đủ 3 ảnh).
           Phiên dùng đúng bộ máy học viên sẽ dùng: máy chủ chấm từng câu, đáp án chỉ hiện sau khi nộp câu đó.
@@ -71,9 +71,9 @@ async function DevLoader({ searchParams }: Pick<PageProps<"/practice/dev">, "sea
           Phiên thử gần đây
         </h2>
         {(recent.data ?? []).length === 0 ? (
-          <p className="rounded-[20px] bg-card px-4 py-6 text-center text-body text-muted-foreground">Chưa có phiên thử nào.</p>
+          <p className="rounded-[20px] border border-line-card bg-card px-4 py-6 text-center text-body text-muted-foreground">Chưa có phiên thử nào.</p>
         ) : (
-          <ul className="flex flex-col overflow-hidden rounded-[20px] bg-card">
+          <ul className="flex flex-col overflow-hidden rounded-[20px] border border-line-card bg-card">
             {(recent.data ?? []).map((a) => (
               <li key={a.id} className="border-b border-border last:border-b-0">
                 <Link

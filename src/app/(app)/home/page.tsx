@@ -17,7 +17,7 @@ import { toWordRow, WORD_COLUMNS } from "@/lib/words/word-input";
 import { weaknessLabel } from "../review/weakness-labels";
 import { CharacterOfDayCard, FalseFriendCard, TodayTasks, type TodayTask } from "./home-widgets";
 
-export const metadata: Metadata = { title: "Trang chủ · Hệ thống ôn thi HSK" };
+export const metadata: Metadata = { title: "Trang chủ · Kim Bảng" };
 
 // Trang chủ (mockup docs/mockups/04-trang-chu.png). Chỉ gồm các khối đã có dữ liệu thật:
 // đếm ngược, từ vựng, việc hôm nay, chữ của ngày, từ dễ nhầm hôm nay.
@@ -321,7 +321,7 @@ function VocabCard({
     <Link
       href="/vocab"
       aria-labelledby="vocab-heading"
-      className="flex flex-col gap-4 rounded-[20px] bg-card p-5 outline-none transition-colors hover:bg-card/80 focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex flex-col gap-4 rounded-[20px] border border-line-card bg-card p-5 outline-none transition-colors hover:bg-card/80 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <h2 id="vocab-heading" className="text-headline">
         <span lang="zh-CN" className="font-hanzi">
