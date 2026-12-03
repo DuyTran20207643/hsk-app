@@ -327,6 +327,7 @@ export function QuestionView({ question, response, onResponseChange, disabled, f
       // Lý do chưa đạt: quy tắc BR19 công khai, tính lại được ở trình duyệt từ từ cho sẵn và câu của học viên
       const problems = feedback && !feedback.correct ? sentenceProblems(word, text) : [];
       const samples = feedback && "samples" in feedback.answer ? feedback.answer.samples : [];
+      const translations = feedback && "samples" in feedback.answer ? (feedback.answer.translations ?? []) : [];
       body = (
         <>
           <div className="flex flex-col items-center gap-1 py-2">
@@ -374,11 +375,17 @@ export function QuestionView({ question, response, onResponseChange, disabled, f
             <div className="flex flex-col gap-1.5 rounded-xl bg-muted px-4 py-3">
               <p className="text-footnote font-semibold tracking-wide text-muted-foreground uppercase">Câu mẫu</p>
               <ul className="flex flex-col gap-1">
-                {samples.map((sample, i) => (
-                  <li key={i} lang="zh-CN" className="font-hanzi text-title3">
-                    {sample}
-                  </li>
-                ))}
+                {samples.map((sample, i) => {
+                  const vi = translations[i]?.trim();
+                  return (
+                    <li key={i}>
+                      <span lang="zh-CN" className="font-hanzi text-title3">
+                        {sample}
+                      </span>
+                      {vi && <span className="ml-2 text-subheadline text-ink-muted">({vi})</span>}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}

@@ -274,7 +274,7 @@ async function checkImportRows(supabase: Supabase, rows: QuestionImportRow[]) {
       }
     }
 
-    const answer = parseImportAnswer(type, row.answer);
+    const answer = parseImportAnswer(type, row.answer, row.answer_vi);
     if ("error" in answer) messages.push(answer.error);
 
     // Câu nghe chọn tranh không import được ảnh: lưu ở trạng thái Ngừng dùng, gắn ảnh sau

@@ -20,10 +20,14 @@ export const QUESTION_IMPORT_COLUMNS = [
   "audio_text",
   ...OPTION_COLUMNS,
   "answer",
+  "answer_vi",
   "explanation",
 ] as const;
 
 export type QuestionImportColumn = (typeof QUESTION_IMPORT_COLUMNS)[number];
+
+/** Cột thêm sau: file mẫu cũ không có cột này vẫn nhập được (ô coi như để trống) */
+export const QUESTION_IMPORT_OPTIONAL_COLUMNS: readonly QuestionImportColumn[] = ["answer_vi"];
 
 /** Một dòng trong file (mọi ô đã đổi thành chữ). row: số dòng trong Excel (dòng tiêu đề là 1). */
 export type QuestionImportRow = { row: number } & Record<QuestionImportColumn, string>;
@@ -43,7 +47,7 @@ export const QUESTION_IMPORT_TEMPLATE: TemplateRow[] = [
   { type: "reading_comprehension", level: 3, passage: "小王每天坐地铁上班，大概要四十分钟。", question: "小王怎么上班？", option_a: "坐地铁", option_b: "开车", option_c: "走路", answer: "A" },
   { type: "writing_order", level: 3, stem: "我 | 把作业 | 做完了", answer: "我把作业做完了。" },
   { type: "writing_hanzi", level: 3, stem: "fēi（ ）机", answer: "飞" },
-  { type: "writing_sentence", level: 3, stem: "已经", pinyin: "yi3jing1", answer: "我已经吃饭了。 | 他已经到学校了。" },
+  { type: "writing_sentence", level: 3, stem: "已经", pinyin: "yi3jing1", answer: "我已经吃饭了。 | 他已经到学校了。", answer_vi: "Tôi đã ăn cơm rồi. | Anh ấy đã đến trường rồi." },
 ];
 
 /** "vocab_meaning" hoặc tên tiếng Việt ("Chọn nghĩa của từ") → mã dạng câu */
@@ -56,8 +60,12 @@ export function parseQuestionType(value: string): QuestionType | null {
 export function parseImportAnswer(
   type: QuestionType,
   value: string,
+  translationValue = "",
 ):
-  | { fields: Pick<QuestionFields, "answerIndex" | "answerValue" | "answerText"> & Partial<Pick<QuestionFields, "samples">> }
+  | {
+      fields: Pick<QuestionFields, "answerIndex" | "answerValue" | "answerText"> &
+        Partial<Pick<QuestionFields, "samples" | "sampleTranslations">>;
+    }
   | { error: string } {
   const v = value.trim();
   const base = { answerIndex: null, answerValue: null, answerText: "" };
@@ -71,8 +79,18 @@ export function parseImportAnswer(
     // Các câu mẫu cách nhau bởi dấu |
     const samples = v.split("|").map((t) => t.trim()).filter((t) => t !== "");
     if (samples.length === 0) return { error: "Cột answer cần 1–3 câu mẫu, cách nhau bởi dấu |." };
-    return { fields: { ...base, samples } };
+    // Cột answer_vi (tùy chọn): bản dịch theo đúng thứ tự câu mẫu, cũng cách nhau bởi dấu |.
+    // Giữ ô trống ở giữa ("| Anh ấy đã…") để câu 1 không dịch mà câu 2 vẫn đúng chỗ.
+    // Ghép theo vị trí trước khi bỏ ô câu mẫu trống, để bản dịch không bị lệch câu.
+    const zhParts = v.split("|").map((t) => t.trim());
+    const viParts = translationValue.trim() ? translationValue.split("|").map((t) => t.trim()) : [];
+    if (viParts.some((t, i) => t !== "" && !zhParts[i])) {
+      return { error: "Cột answer_vi có bản dịch không ứng với câu mẫu nào (số dấu | của hai cột cần khớp nhau)." };
+    }
+    const sampleTranslations = zhParts.flatMap((zh, i) => (zh ? [viParts[i] ?? ""] : []));
+    return { fields: { ...base, samples, sampleTranslations } };
   }
+  if (translationValue.trim()) return { error: "Cột answer_vi chỉ dùng cho dạng đặt câu (writing_sentence)." };
   if (type === "writing_order" || type === "writing_hanzi") {
     if (!v) return { error: type === "writing_order" ? "Cột answer cần câu hoàn chỉnh." : "Cột answer cần chữ Hán đúng." };
     return { fields: { ...base, answerText: v } };

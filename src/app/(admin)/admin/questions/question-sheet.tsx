@@ -461,9 +461,10 @@ export function QuestionSheet(props: Props) {
               <SampleEditor
                 id={id}
                 samples={fields.samples}
+                translations={fields.sampleTranslations}
                 error={errors.answer}
                 errorId={errorId("answer")}
-                onChange={(samples) => updateFields({ samples })}
+                onChange={(samples, sampleTranslations) => updateFields({ samples, sampleTranslations })}
               />
             )}
             {type === "listening_true_false" && (
@@ -841,42 +842,59 @@ function TokenEditor({
 function SampleEditor({
   id,
   samples,
+  translations,
   error,
   errorId,
   onChange,
 }: {
   id: string;
   samples: string[];
+  translations: string[];
   error?: string;
   errorId: string;
-  onChange: (samples: string[]) => void;
+  onChange: (samples: string[], translations: string[]) => void;
 }) {
   const [min, max] = SAMPLE_RANGE;
   const rows = Array.from({ length: max }, (_, i) => samples[i] ?? "");
+  const viRows = Array.from({ length: max }, (_, i) => translations[i] ?? "");
+  const inputClass =
+    "min-h-11 rounded-lg bg-muted px-3 text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
   return (
     <div className="flex flex-col gap-2 px-4 py-2">
       <span className="text-body" id={`${id}-samples`}>
         Câu mẫu ({min}–{max})
       </span>
-      <div role="group" aria-labelledby={`${id}-samples`} className="flex flex-col gap-2">
+      <div role="group" aria-labelledby={`${id}-samples`} className="flex flex-col gap-3">
         {rows.map((sample, i) => (
-          <input
-            key={i}
-            aria-label={`Câu mẫu ${i + 1}${i < min ? "" : " (tùy chọn)"}`}
-            lang="zh-CN"
-            value={sample}
-            onChange={(e) => onChange(rows.map((t, j) => (j === i ? e.target.value : t)))}
-            placeholder={i === 0 ? "我已经吃饭了。" : "Tùy chọn"}
-            maxLength={QUESTION_LIMITS.answerText}
-            autoComplete="off"
-            className="min-h-11 rounded-lg bg-muted px-3 font-hanzi text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : `${id}-samples-hint`}
-          />
+          <div key={i} className="flex flex-col gap-1">
+            <input
+              aria-label={`Câu mẫu ${i + 1}${i < min ? "" : " (tùy chọn)"}`}
+              lang="zh-CN"
+              value={sample}
+              onChange={(e) => onChange(rows.map((t, j) => (j === i ? e.target.value : t)), viRows)}
+              placeholder={i === 0 ? "我已经吃饭了。" : "Tùy chọn"}
+              maxLength={QUESTION_LIMITS.answerText}
+              autoComplete="off"
+              className={cn(inputClass, "font-hanzi")}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : `${id}-samples-hint`}
+            />
+            <input
+              aria-label={`Bản dịch tiếng Việt của câu mẫu ${i + 1} (tùy chọn)`}
+              value={viRows[i]}
+              onChange={(e) => onChange(rows, viRows.map((t, j) => (j === i ? e.target.value : t)))}
+              placeholder={i === 0 ? "Bản dịch tiếng Việt (tùy chọn), ví dụ: Tôi đã ăn cơm rồi." : "Bản dịch tiếng Việt (tùy chọn)"}
+              maxLength={QUESTION_LIMITS.sampleTranslation}
+              autoComplete="off"
+              className={cn(inputClass, "text-subheadline")}
+              aria-describedby={`${id}-samples-hint`}
+            />
+          </div>
         ))}
       </div>
       <p id={`${id}-samples-hint`} className="text-footnote text-muted-foreground">
-        Mỗi câu mẫu cần có từ cho sẵn, chỉ gồm chữ Hán và dấu câu, ít nhất 5 chữ Hán (giống cách chấm câu của học viên).
+        Mỗi câu mẫu cần có từ cho sẵn, chỉ gồm chữ Hán và dấu câu, ít nhất 5 chữ Hán (giống cách chấm câu của học viên). Bản
+        dịch tiếng Việt không bắt buộc, học viên thấy trong ngoặc bên phải câu mẫu sau khi nộp.
       </p>
       {error && (
         <p id={errorId} className="text-footnote text-destructive">

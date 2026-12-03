@@ -8,6 +8,7 @@ import type { LookupOption } from "@/lib/lookups";
 import {
   QUESTION_IMPORT_COLUMNS,
   QUESTION_IMPORT_MAX_ROWS,
+  QUESTION_IMPORT_OPTIONAL_COLUMNS,
   QUESTION_IMPORT_TEMPLATE,
   type QuestionImportPreview,
   type QuestionImportRow,
@@ -37,7 +38,7 @@ const ANSWER_GUIDE: Record<(typeof QUESTION_TYPES)[number], string> = {
   writing_order: "Câu hoàn chỉnh. stem ghi 3–8 cụm cách nhau bởi dấu |, ví dụ: 我 | 把作业 | 做完了",
   writing_hanzi: "Chữ Hán đúng. stem là đề bài, ví dụ: fēi（ ）机",
   writing_sentence:
-    "1–3 câu mẫu cách nhau bởi dấu |. stem là từ cho sẵn (chỉ chữ Hán), pinyin tùy chọn. Mỗi câu mẫu phải có từ đó, chỉ gồm chữ Hán và dấu câu, ít nhất 5 chữ Hán.",
+    "1–3 câu mẫu cách nhau bởi dấu |. stem là từ cho sẵn (chỉ chữ Hán), pinyin tùy chọn. Mỗi câu mẫu phải có từ đó, chỉ gồm chữ Hán và dấu câu, ít nhất 5 chữ Hán. Cột answer_vi (tùy chọn): bản dịch tiếng Việt theo đúng thứ tự câu mẫu, cũng cách nhau bởi dấu |.",
 };
 
 type Props = {
@@ -305,7 +306,9 @@ async function readRows(file: File): Promise<QuestionImportRow[]> {
 
   const table = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "", blankrows: true });
   const header = (table[0] ?? []).map((cell) => String(cell).trim().toLowerCase());
-  const missing = QUESTION_IMPORT_COLUMNS.filter((column) => !header.includes(column));
+  const missing = QUESTION_IMPORT_COLUMNS.filter(
+    (column) => !header.includes(column) && !QUESTION_IMPORT_OPTIONAL_COLUMNS.includes(column),
+  );
   if (missing.length > 0) throw new ReadError(`File thiếu cột: ${missing.join(", ")}. Bạn dùng đúng file mẫu nhé.`);
 
   const rows: QuestionImportRow[] = [];
@@ -313,7 +316,10 @@ async function readRows(file: File): Promise<QuestionImportRow[]> {
     const values = cells.map((cell) => String(cell ?? "").normalize("NFC").trim());
     if (values.every((v) => v === "")) return;
     const row = { row: index + 2 } as QuestionImportRow; // +2: dòng tiêu đề là dòng 1 trong Excel
-    for (const column of QUESTION_IMPORT_COLUMNS) row[column] = values[header.indexOf(column)] ?? "";
+    for (const column of QUESTION_IMPORT_COLUMNS) {
+      const at = header.indexOf(column);
+      row[column] = at === -1 ? "" : (values[at] ?? "");
+    }
     rows.push(row);
   });
   return rows;

@@ -16,6 +16,7 @@ import {
   type QuestionAnswer,
   type QuestionContent,
   type QuestionType,
+  type SamplesAnswer,
   type Skill,
 } from "./types.ts";
 
@@ -32,6 +33,7 @@ export type QuestionFields = {
   answerValue: boolean | null;
   answerText: string; // câu hoàn chỉnh (sắp xếp câu) hoặc chữ Hán (điền chữ Hán)
   samples: string[]; // 1–3 câu mẫu (đặt câu)
+  sampleTranslations: string[]; // bản dịch tiếng Việt, cùng vị trí với samples (tùy chọn)
 };
 
 export const EMPTY_FIELDS: QuestionFields = {
@@ -46,6 +48,7 @@ export const EMPTY_FIELDS: QuestionFields = {
   answerValue: null,
   answerText: "",
   samples: ["", "", ""],
+  sampleTranslations: ["", "", ""],
 };
 
 export type QuestionStatus = "active" | "inactive";
@@ -93,6 +96,7 @@ export const QUESTION_LIMITS = {
   token: 50,
   word: 20,
   answerText: 300,
+  sampleTranslation: 300,
   explanation: 1000,
   audioText: 3000,
 } as const;
@@ -141,6 +145,7 @@ export function sanitizeFields(value: unknown): QuestionFields {
     answerValue: typeof raw.answerValue === "boolean" ? raw.answerValue : null,
     answerText: str(raw.answerText),
     samples: list(raw.samples, SAMPLE_RANGE[1]),
+    sampleTranslations: list(raw.sampleTranslations, SAMPLE_RANGE[1]),
   };
 }
 
@@ -165,6 +170,7 @@ export function fieldsFromQuestion(type: QuestionType, content: unknown, answer:
     answerValue: typeof a.value === "boolean" ? a.value : null,
     answerText: str(type === "writing_order" ? a.sentence : a.text),
     samples: list(a.samples).length > 0 ? list(a.samples) : EMPTY_FIELDS.samples,
+    sampleTranslations: list(a.translations).length > 0 ? list(a.translations) : EMPTY_FIELDS.sampleTranslations,
   };
   return fields;
 }
@@ -299,9 +305,17 @@ export function buildContent(
       const pinyin = normalizePinyin(clean(fields.pinyin));
       if (pinyin.length > L.pinyin) errors.pinyin = `Pinyin tối đa ${L.pinyin} ký tự.`;
 
-      const samples = fields.samples.map((t) => clean(t)).filter((t) => t !== "");
+      // Giữ cặp (câu mẫu, bản dịch) theo vị trí ô, rồi bỏ các ô câu mẫu để trống
+      const rows = fields.samples.map((t, i) => ({ zh: clean(t), vi: clean(fields.sampleTranslations[i] ?? "") }));
+      const orphan = fields.sampleTranslations.findIndex((t, i) => clean(t) !== "" && clean(fields.samples[i] ?? "") === "");
+      const kept = rows.filter((r) => r.zh !== "");
+      const samples = kept.map((r) => r.zh);
+      const translations = kept.map((r) => r.vi);
       const [min, max] = SAMPLE_RANGE;
-      if (samples.length < min || samples.length > max) errors.answer = `Cần từ ${min} đến ${max} câu mẫu.`;
+      if (orphan !== -1) errors.answer = `Câu mẫu ${orphan + 1} còn trống nhưng đã có bản dịch.`;
+      else if (translations.some((t) => t.length > L.sampleTranslation)) {
+        errors.answer = `Mỗi bản dịch tối đa ${L.sampleTranslation} ký tự.`;
+      } else if (samples.length < min || samples.length > max) errors.answer = `Cần từ ${min} đến ${max} câu mẫu.`;
       else if (samples.some((t) => t.length > L.answerText)) errors.answer = `Mỗi câu mẫu tối đa ${L.answerText} ký tự.`;
       else if (word && !errors.stem) {
         // Câu mẫu phải tự đạt quy tắc chấm BR19, nếu không học viên viết giống câu mẫu vẫn bị chấm sai
@@ -311,7 +325,9 @@ export function buildContent(
         }
       }
       const content: QuestionContent<"writing_sentence"> = pinyin ? { word, pinyin } : { word };
-      return { content, answer: { samples } };
+      // Chỉ lưu translations khi có ít nhất một bản dịch, để câu không dịch giữ dạng cũ
+      const answer: SamplesAnswer = translations.some((t) => t !== "") ? { samples, translations } : { samples };
+      return { content, answer };
     }
   }
 }

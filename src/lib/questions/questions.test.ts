@@ -117,6 +117,35 @@ test("đặt câu: từ cho sẵn chỉ gồm chữ Hán, 1–3 câu mẫu và c
   assert.deepEqual(errorKeys(check("writing_sentence", { stem: "已经", samples: ["已经好。"] })), ["answer"]);
 });
 
+test("đặt câu: bản dịch tiếng Việt của câu mẫu là tùy chọn, đi cùng vị trí câu mẫu", () => {
+  const ok = check("writing_sentence", {
+    stem: "已经",
+    samples: ["我已经吃饭了。", "", "他已经到学校了。"],
+    sampleTranslations: [" Tôi đã ăn cơm rồi. ", "", ""],
+  });
+  assert.equal(ok.errors, null);
+  // Ô câu mẫu trống ở giữa bị bỏ, bản dịch vẫn đi đúng câu
+  assert.deepEqual(ok.values?.answer, {
+    samples: ["我已经吃饭了。", "他已经到学校了。"],
+    translations: ["Tôi đã ăn cơm rồi.", ""],
+  });
+  // Không có bản dịch nào thì giữ đúng dạng cũ (không có trường translations)
+  const noVi = check("writing_sentence", { stem: "已经", samples: ["我已经吃饭了。"], sampleTranslations: ["  "] });
+  assert.deepEqual(noVi.values?.answer, { samples: ["我已经吃饭了。"] });
+  // Có bản dịch mà câu mẫu trống thì báo lỗi
+  const orphan = check("writing_sentence", { stem: "已经", samples: ["我已经吃饭了。", ""], sampleTranslations: ["", "Anh ấy…"] });
+  assert.deepEqual(errorKeys(orphan), ["answer"]);
+  // Câu cũ (không có translations) mở trong biểu mẫu vẫn đọc được; câu có bản dịch lưu lại vẫn giữ nguyên
+  assert.deepEqual(fieldsFromQuestion("writing_sentence", { word: "已经" }, { samples: ["我已经吃饭了。"] }).sampleTranslations, [
+    "",
+    "",
+    "",
+  ]);
+  const first = ok.values!;
+  const again = check("writing_sentence", fieldsFromQuestion("writing_sentence", first.content, first.answer)).values!;
+  assert.deepEqual(again.answer, first.answer);
+});
+
 test("cấp, chủ đề, ngữ pháp phải có trong danh sách", () => {
   const result = check("writing_hanzi", VALID.writing_hanzi[0], { levelId: 9, topicId: 99, grammarPointId: 7 });
   assert.deepEqual(errorKeys(result), ["levelId", "topicId"]);
@@ -236,6 +265,24 @@ test("import: đặt câu lấy từ cho sẵn ở cột stem, các câu mẫu �
   assert.equal(result.errors, null);
   assert.deepEqual(result.values?.answer, { samples: ["我已经吃饭了。", "他已经到学校了。"] });
   assert.ok("error" in parseImportAnswer("writing_sentence", " | "));
+});
+
+test("import: cột answer_vi (tùy chọn) là bản dịch câu mẫu, cách nhau bởi |", () => {
+  const row = importRow({ stem: "已经", answer: "我已经吃饭了。 | 他已经到学校了。", answer_vi: " | Anh ấy đã đến trường rồi." });
+  const answer = parseImportAnswer("writing_sentence", row.answer, row.answer_vi);
+  assert.ok("fields" in answer);
+  const result = check("writing_sentence", { ...importRowToFields("writing_sentence", row), ...answer.fields });
+  assert.deepEqual(result.values?.answer, {
+    samples: ["我已经吃饭了。", "他已经到学校了。"],
+    translations: ["", "Anh ấy đã đến trường rồi."],
+  });
+  // Nhiều bản dịch hơn câu mẫu, hoặc ghi answer_vi cho dạng khác → báo lỗi
+  assert.ok("error" in parseImportAnswer("writing_sentence", "我已经吃饭了。", "a | b"));
+  assert.ok("error" in parseImportAnswer("writing_hanzi", "飞", "bay"));
+  // File cũ không có cột answer_vi: ô trống, câu mẫu lưu như trước
+  const old = parseImportAnswer("writing_sentence", "我已经吃饭了。");
+  assert.ok("fields" in old);
+  assert.deepEqual(old.fields.sampleTranslations, [""]);
 });
 
 test("import: lựa chọn lấy từ option_a … option_f, bỏ cột trống ở cuối", () => {

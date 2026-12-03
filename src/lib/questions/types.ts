@@ -90,8 +90,12 @@ export type IndexAnswer = { index: number };
 export type BooleanAnswer = { value: boolean };
 export type SentenceAnswer = { sentence: string };
 export type TextAnswer = { text: string };
-/** Đặt câu: 1–3 câu mẫu (chỉ để học viên tham khảo sau khi nộp, không dùng để chấm) */
-export type SamplesAnswer = { samples: string[] };
+/**
+ * Đặt câu: 1–3 câu mẫu (chỉ để học viên tham khảo sau khi nộp, không dùng để chấm).
+ * translations[i]: bản dịch tiếng Việt của samples[i] ("" = chưa có). Không bắt buộc:
+ * câu cũ không có trường này. Nằm trong cột answer nên cũng chỉ gửi xuống sau khi nộp.
+ */
+export type SamplesAnswer = { samples: string[]; translations?: string[] };
 
 type Spec = {
   vocab_meaning: { content: { stem: string; pinyin: string; options: string[] }; answer: IndexAnswer };
