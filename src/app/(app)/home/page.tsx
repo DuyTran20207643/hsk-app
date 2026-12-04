@@ -4,12 +4,17 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Target, TriangleAlert } from "lucide-react";
 import { PageTitle } from "@/components/app-shell/page-title";
+import { BehindAlert } from "@/components/goal/behind-alert";
+import { PaceCard, ReadinessSummaryCard } from "@/components/progress/progress-cards";
 import { getCurrentUser } from "@/lib/auth/session";
 import { pickCharacterOfDay, pickFalseFriendOfDay } from "@/lib/daily";
 import { getLevelOptions, getTopicOptions } from "@/lib/lookups";
 import { getNextLesson } from "@/lib/lessons";
 import { loadLevelLessons } from "@/lib/lessons-data";
+import { shouldShowBehindAlert } from "@/lib/pace";
+import { goalPace } from "@/lib/pace-data";
 import { formatWeekdayVN, roadmapProgress, todayISO } from "@/lib/plan";
+import { computeReadiness } from "@/lib/readiness";
 import { sessionLabel } from "@/lib/practice/session";
 import { countMasteredWords } from "@/lib/srs-stats";
 import { createClient } from "@/lib/supabase/server";
@@ -49,7 +54,7 @@ async function HomeLoader() {
       getTopicOptions(),
       supabase
         .from("study_goals")
-        .select("level_id, exam_date, created_at")
+        .select("level_id, exam_date, daily_minutes, created_at")
         .eq("user_id", user.id)
         .eq("is_active", true)
         .maybeSingle(),
@@ -119,6 +124,17 @@ async function HomeLoader() {
   // Bài tiếp theo của lộ trình (bài đầu tiên chưa hoàn thành ở cấp mục tiêu)
   const levelLessons = await loadLevelLessons(supabase, user.id, goalLevel);
   const nextLesson = levelLessons ? getNextLesson(levelLessons.lessons, levelLessons.completedIds, goalLevel) : null;
+  // BR23 / BR16: chậm lộ trình từ 3 ngày thì gợi ý cách bắt kịp (giống màn Lộ trình).
+  // Đếm từ dữ liệu đã tải ở trên: từ đang dùng của cấp mục tiêu, và số từ đó đang có trong bộ ôn tập.
+  const goalWordIds = new Set(words.filter((w) => w.levelId === goalLevel).map((w) => w.id));
+  const pace =
+    wordsResult.error || cardsResult.error
+      ? null
+      : goalPace(
+          goal,
+          { [goalLevel]: { total: goalWordIds.size, learned: cards.filter((c) => goalWordIds.has(c.word_id)).length } },
+          today,
+        );
 
   // Việc hôm nay: phiên đang dở lên đầu
   const tasks: TodayTask[] = [];
@@ -199,10 +215,9 @@ async function HomeLoader() {
         eyebrow={formatWeekdayVN(now)}
         title={user.displayName?.trim() ? `Chào ${user.displayName.trim()}` : "Chào bạn"}
         actions={
-          // Sprint 4: chuyển sang trang Lộ trình
           <Link
-            href="/onboarding"
-            aria-label={`Mục tiêu: ${goalName}, thi ngày ${examDay}/${examMonth}. Đổi mục tiêu`}
+            href="/roadmap"
+            aria-label={`Mục tiêu: ${goalName}, thi ngày ${examDay}/${examMonth}. Xem lộ trình`}
             className="flex min-h-11 items-center gap-2 rounded-full bg-secondary px-4 text-subheadline font-semibold text-primary outline-none hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Target className="size-5" aria-hidden />
@@ -210,6 +225,14 @@ async function HomeLoader() {
           </Link>
         }
       />
+
+      {pace && shouldShowBehindAlert(pace) && goal.exam_date >= today && (
+        <BehindAlert
+          daysBehind={pace.days}
+          today={today}
+          nextLessonHref={nextLesson ? `/lessons/${nextLesson.lesson.id}` : null}
+        />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <CountdownCard goalName={goalName} progress={progress} />
@@ -220,6 +243,11 @@ async function HomeLoader() {
           total={wordsResult.error ? null : totalWords}
           due={cardsResult.error ? null : due}
         />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ReadinessSummaryCard readiness={records ? computeReadiness(records, goalLevel, now) : null} />
+        <PaceCard pace={pace} />
       </div>
 
       <section aria-labelledby="today-heading" className="flex flex-col gap-2">

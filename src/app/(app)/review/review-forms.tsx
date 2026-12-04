@@ -73,7 +73,7 @@ export type TypeRow = {
 };
 
 // Danh sách "Luyện theo dạng câu": mỗi hàng là một nút gửi form (dạng câu + cấp) → 10 câu.
-export function TypePracticeList({ level, sections }: { level: number; sections: { title: string; rows: TypeRow[] }[] }) {
+export function TypePracticeList({ level, sections }: { level: number; sections: { id: string; title: string; rows: TypeRow[] }[] }) {
   const [state, action, pending] = useActionState<ReviewFormState, FormData>(startTypePractice, null);
   const [chosen, setChosen] = useState<QuestionType | null>(null);
 
@@ -82,7 +82,7 @@ export function TypePracticeList({ level, sections }: { level: number; sections:
       <input type="hidden" name="level" value={level} />
       <FormError state={state} />
       {sections.map((section) => (
-        <section key={section.title} className="flex flex-col">
+        <section key={section.title} id={section.id} className="flex scroll-mt-24 flex-col">
           <h3 className="mb-1.5 px-4 text-footnote font-semibold tracking-wide text-muted-foreground uppercase">
             {section.title}
           </h3>

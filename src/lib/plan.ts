@@ -148,3 +148,120 @@ export function formatWeekdayVN(now: Date = new Date()): string {
     month: "long",
   }).format(now);
 }
+
+// ---------------------------------------------------------------------
+// Màn Lộ trình (/roadmap): chia bài theo tuần, xem trước khi đổi mục tiêu.
+// Số ngày chậm / vượt (BR23) nằm ở src/lib/pace.ts
+// ---------------------------------------------------------------------
+
+/** Kế hoạch quá dày khi số từ mới mỗi ngày vượt mức này */
+export const MAX_COMFORTABLE_WORDS_PER_DAY = 30;
+
+/** Số ngày học từ mới còn lại (trước 5 ngày cuối), ít nhất 1 */
+export function studyDaysLeft(today: string, examDate: string): number {
+  return Math.max(daysBetween(today, examDate) - FINAL_REVIEW_DAYS, 1);
+}
+
+export type PlanWeek = {
+  /** Ngày đầu / cuối của tuần, "YYYY-MM-DD" */
+  start: string;
+  end: string;
+  /** Vị trí bài (tính từ 0, trong danh sách bài CHƯA hoàn thành) của tuần này: [from, to) */
+  from: number;
+  to: number;
+};
+
+export type WeekPlan = {
+  weeks: PlanWeek[];
+  /** 5 ngày cuối trước ngày thi: ôn tổng hợp, ôn điểm yếu, thi thử (null nếu đã qua ngày thi) */
+  finalDays: { start: string; end: string } | null;
+};
+
+/**
+ * Chia đều các bài chưa hoàn thành cho các tuần còn lại. Tuần tính từ hôm nay, mỗi tuần 7 ngày,
+ * dừng trước 5 ngày cuối. Không đủ bài cho mọi tuần thì các tuần cuối không có bài.
+ */
+export function planWeeks(input: { today: string; examDate: string; lessonCount: number }): WeekPlan {
+  const { today, examDate, lessonCount } = input;
+  const daysLeft = daysBetween(today, examDate);
+  if (daysLeft < 0) return { weeks: [], finalDays: null };
+
+  const studyDays = Math.max(daysLeft - FINAL_REVIEW_DAYS, 0);
+  const weekCount = Math.max(Math.ceil(studyDays / 7), 1);
+  const base = Math.floor(lessonCount / weekCount);
+  const extra = lessonCount % weekCount;
+
+  const weeks: PlanWeek[] = [];
+  let from = 0;
+  for (let i = 0; i < weekCount; i++) {
+    const size = base + (i < extra ? 1 : 0);
+    const start = addDaysISO(today, i * 7);
+    // Tuần cuối có thể ngắn hơn 7 ngày; còn dưới 6 ngày (không có ngày học) thì tuần duy nhất là hôm nay
+    const end = studyDays === 0 ? today : addDaysISO(today, Math.min(i * 7 + 6, studyDays - 1));
+    weeks.push({ start, end, from, to: from + size });
+    from += size;
+  }
+
+  const finalStart = studyDays === 0 ? today : addDaysISO(today, studyDays);
+  return { weeks, finalDays: { start: finalStart, end: examDate } };
+}
+
+/** Thời lượng nhỏ nhất (15 / 30 / 45 / 60 phút) đủ cho số từ mới mỗi ngày; không đủ thì 60 */
+export function minutesForWords(newWordsPerDay: number): DailyMinutes {
+  const needed = newWordsPerDay * MINUTES_PER_NEW_WORD + LESSON_MINUTES;
+  return DAILY_MINUTE_OPTIONS.find((m) => m >= needed) ?? DAILY_MINUTE_OPTIONS[DAILY_MINUTE_OPTIONS.length - 1];
+}
+
+export type GoalInput = { levelId: number; examDate: string; dailyMinutes: number };
+/** Phần còn phải học của một cấp: số từ, số bài chưa hoàn thành */
+export type LevelRemaining = { words: number; lessons: number };
+
+export type GoalSnapshot = {
+  daysLeft: number;
+  newWordsPerDay: number;
+  lessonsPerWeek: number;
+  minutesNeeded: number;
+  /** Thời gian cần vượt thời gian đã chọn */
+  notEnoughTime: boolean;
+  /** Số từ mới mỗi ngày vượt 30 */
+  tooManyWords: boolean;
+};
+
+/** Các con số của một mục tiêu tính từ hôm nay (dùng cho thẻ mục tiêu và bản xem trước) */
+export function goalSnapshot(goal: GoalInput, remaining: LevelRemaining, today: string): GoalSnapshot {
+  const daysLeft = daysBetween(today, goal.examDate);
+  const plan = computeStudyPlan({ wordCount: remaining.words, daysLeft, dailyMinutes: goal.dailyMinutes });
+  const weekCount = planWeeks({ today, examDate: goal.examDate, lessonCount: remaining.lessons }).weeks.length;
+  return {
+    daysLeft,
+    newWordsPerDay: plan.newWordsPerDay,
+    lessonsPerWeek: weekCount > 0 ? Math.ceil(remaining.lessons / weekCount) : remaining.lessons,
+    minutesNeeded: plan.minutesNeeded,
+    notEnoughTime: plan.tooDense,
+    tooManyWords: plan.newWordsPerDay > MAX_COMFORTABLE_WORDS_PER_DAY,
+  };
+}
+
+export type GoalChangePreview = {
+  before: GoalSnapshot;
+  /** null khi ngày thi mới không hợp lệ (xem dateError) */
+  after: GoalSnapshot | null;
+  dateError: string | null;
+};
+
+/** Bản xem trước "Trước → Sau" của bảng Đổi mục tiêu; tính lại ngay khi người học đổi giá trị */
+export function previewGoalChange(input: {
+  before: GoalInput;
+  after: GoalInput;
+  remainingByLevel: Record<number, LevelRemaining>;
+  today: string;
+}): GoalChangePreview {
+  const { before, after, remainingByLevel, today } = input;
+  const remaining = (levelId: number) => remainingByLevel[levelId] ?? { words: 0, lessons: 0 };
+  const dateError = validateExamDate(after.examDate, today);
+  return {
+    before: goalSnapshot(before, remaining(before.levelId), today),
+    after: dateError ? null : goalSnapshot(after, remaining(after.levelId), today),
+    dateError,
+  };
+}

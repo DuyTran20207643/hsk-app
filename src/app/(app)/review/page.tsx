@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ChevronRight, CirclePlay } from "lucide-react";
 import { PageTitle } from "@/components/app-shell/page-title";
+import { ScrollToHash } from "@/components/ios/scroll-to-hash";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getLevelOptions } from "@/lib/lookups";
@@ -31,12 +32,13 @@ export default function ReviewPage({ searchParams }: PageProps<"/review">) {
 }
 
 /** Thứ tự nhóm và dạng câu trên trang (NGHE / ĐỌC / VIẾT / TỪ VỰNG / NGỮ PHÁP) */
-const TYPE_SECTIONS: { title: string; types: QuestionType[] }[] = [
-  { title: "Nghe", types: ["listening_picture", "listening_true_false", "listening_short_dialogue", "listening_long_dialogue"] },
-  { title: "Đọc", types: ["reading_match", "reading_fill_blank", "reading_comprehension"] },
-  { title: "Viết", types: ["writing_hanzi", "writing_sentence", "writing_order"] },
-  { title: "Từ vựng", types: ["vocab_meaning"] },
-  { title: "Ngữ pháp", types: ["grammar_fill"] },
+/** id: chỗ neo để trang Tiến độ dẫn thẳng tới kỹ năng (/review#skill-listening) */
+const TYPE_SECTIONS: { id: string; title: string; types: QuestionType[] }[] = [
+  { id: "skill-listening", title: "Nghe", types: ["listening_picture", "listening_true_false", "listening_short_dialogue", "listening_long_dialogue"] },
+  { id: "skill-reading", title: "Đọc", types: ["reading_match", "reading_fill_blank", "reading_comprehension"] },
+  { id: "skill-writing", title: "Viết", types: ["writing_hanzi", "writing_sentence", "writing_order"] },
+  { id: "skill-vocabulary", title: "Từ vựng", types: ["vocab_meaning"] },
+  { id: "skill-grammar", title: "Ngữ pháp", types: ["grammar_fill"] },
 ];
 
 async function ReviewLoader({ searchParams }: Pick<PageProps<"/review">, "searchParams">) {
@@ -119,6 +121,7 @@ async function ReviewLoader({ searchParams }: Pick<PageProps<"/review">, "search
   const levelReport = records ? analyzeWeaknesses(records, level, now) : null;
   const byType = correctRateByType(records ? groupStats(recentAnswers(records, level, now)) : []);
   const sections = TYPE_SECTIONS.map((section) => ({
+    id: section.id,
     title: section.title,
     rows: section.types.map((type): TypeRow => {
       const stats = byType[type];
@@ -231,6 +234,8 @@ async function ReviewLoader({ searchParams }: Pick<PageProps<"/review">, "search
           </p>
         )}
         <TypePracticeList level={level} sections={sections} />
+        {/* Trang Tiến độ dẫn tới /review#skill-… */}
+        <ScrollToHash />
       </section>
     </>
   );
