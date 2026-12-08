@@ -16,7 +16,7 @@ import { goalPace } from "@/lib/pace-data";
 import { formatWeekdayVN, roadmapProgress, todayISO } from "@/lib/plan";
 import { computeReadiness } from "@/lib/readiness";
 import { sessionLabel } from "@/lib/practice/session";
-import { countMasteredWords } from "@/lib/srs-stats";
+import { MASTERED_INTERVAL_DAYS } from "@/lib/srs";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { analyzeWeaknesses, loadAnswerRecords, percent } from "@/lib/weakness";
@@ -48,7 +48,7 @@ async function HomeLoader() {
   const today = todayISO(now);
 
   // Mọi truy vấn chạy cùng lúc. Lọc user_id rõ ràng: quản trị viên được RLS cho đọc dữ liệu của mọi người.
-  const [levels, topics, goalResult, wordsResult, cardsResult, mastered, records, inProgressResult, grammarResult] =
+  const [levels, topics, goalResult, wordsResult, cardsResult, records, inProgressResult, grammarResult] =
     await Promise.all([
       getLevelOptions(),
       getTopicOptions(),
@@ -62,11 +62,10 @@ async function HomeLoader() {
       supabase.from("words").select(WORD_COLUMNS).eq("status", "active").order("level_id").order("id").limit(5000),
       supabase
         .from("srs_cards")
-        .select("word_id, due_date, words!inner(status)")
+        .select("word_id, due_date, interval_days, words!inner(status)")
         .eq("user_id", user.id)
         .eq("words.status", "active")
         .limit(5000),
-      countMasteredWords(supabase, user.id),
       loadAnswerRecords(supabase, user.id, now),
       supabase
         .from("attempts")
@@ -109,11 +108,14 @@ async function HomeLoader() {
 
   // Từ vựng
   const words = (wordsResult.data ?? []).map(toWordRow);
-  const totalWords = words.filter((w) => w.levelId <= goalLevel).length;
+  // Đếm riêng cấp mục tiêu (giống trang Tiến độ và BR23): từ đang dùng của cấp, số đang học, số đã nắm (BR06)
+  const goalWordIds = new Set(words.filter((w) => w.levelId === goalLevel).map((w) => w.id));
   const cards = cardsResult.data ?? [];
   const dueDates: Record<string, string> = {};
   for (const card of cards) dueDates[card.word_id] = card.due_date;
   const due = cards.filter((c) => c.due_date <= today).length;
+  const goalCards = cards.filter((c) => goalWordIds.has(c.word_id));
+  const mastered = goalCards.filter((c) => Number(c.interval_days ?? 0) >= MASTERED_INTERVAL_DAYS).length;
 
   // Điểm yếu nặng nhất (cấp mục tiêu, 30 ngày qua)
   const report = records ? analyzeWeaknesses(records, goalLevel, now) : null;
@@ -126,13 +128,12 @@ async function HomeLoader() {
   const nextLesson = levelLessons ? getNextLesson(levelLessons.lessons, levelLessons.completedIds, goalLevel) : null;
   // BR23 / BR16: chậm lộ trình từ 3 ngày thì gợi ý cách bắt kịp (giống màn Lộ trình).
   // Đếm từ dữ liệu đã tải ở trên: từ đang dùng của cấp mục tiêu, và số từ đó đang có trong bộ ôn tập.
-  const goalWordIds = new Set(words.filter((w) => w.levelId === goalLevel).map((w) => w.id));
   const pace =
     wordsResult.error || cardsResult.error
       ? null
       : goalPace(
           goal,
-          { [goalLevel]: { total: goalWordIds.size, learned: cards.filter((c) => goalWordIds.has(c.word_id)).length } },
+          { [goalLevel]: { total: goalWordIds.size, learned: goalCards.length } },
           today,
         );
 
@@ -237,10 +238,9 @@ async function HomeLoader() {
       <div className="grid gap-4 sm:grid-cols-2">
         <CountdownCard goalName={goalName} progress={progress} />
         <VocabCard
-          goalLevel={goalLevel}
           goalName={goalName}
-          mastered={mastered}
-          total={wordsResult.error ? null : totalWords}
+          mastered={cardsResult.error ? null : mastered}
+          total={wordsResult.error ? null : goalWordIds.size}
           due={cardsResult.error ? null : due}
         />
       </div>
@@ -350,13 +350,11 @@ function CountdownCard({ goalName, progress }: { goalName: string; progress: Ret
 }
 
 function VocabCard({
-  goalLevel,
   goalName,
   mastered,
   total,
   due,
 }: {
-  goalLevel: number;
   goalName: string;
   mastered: number | null;
   total: number | null;
@@ -384,7 +382,7 @@ function VocabCard({
       <div className="flex flex-col gap-2">
         <div
           role="progressbar"
-          aria-label={`Số từ đã nắm trên tổng số từ HSK 1${goalLevel > 1 ? `–${goalLevel}` : ""}`}
+          aria-label={`Số từ đã nắm trên tổng số từ ${goalName}`}
           aria-valuemin={0}
           aria-valuemax={total ?? 0}
           aria-valuenow={mastered ?? 0}
