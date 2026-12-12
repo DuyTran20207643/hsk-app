@@ -4,10 +4,10 @@ import { UserMenuSlot } from "./user-menu-slot";
 
 const LEARNER_TABS: NavTab[] = [
   { href: "/home", label: "Trang chủ", match: ["/home", "/onboarding"] },
-  { href: "/roadmap", label: "Lộ trình", match: ["/roadmap", "/lessons"] },
+  { href: "/roadmap", label: "Kiến thức", match: ["/roadmap", "/lessons"] },
   { href: "/review", label: "Ôn tập", match: ["/review", "/practice", "/flashcards", "/vocab", "/grammar"] },
   { href: "/exams", label: "Thi thử" },
-  { href: "/progress", label: "Tiến độ" },
+  { href: "/progress", label: "Lộ trình" },
 ];
 
 // Thanh trên cùng của các trang học viên (mockup 04-trang-chu.png)

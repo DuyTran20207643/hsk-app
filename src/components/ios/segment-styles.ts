@@ -2,7 +2,8 @@ import { cn } from "@/lib/utils";
 
 // Kiểu dáng segmented control dùng chung cho SegmentedControl (chọn giá trị)
 // và thanh điều hướng (liên kết). Mỗi ô cao tối thiểu 44px.
-export const segmentTrackClass = "flex rounded-xl bg-muted p-0.5";
+// Bo góc khung = bo góc ô (10px) + khoảng đệm (2px) để góc ô không lòi ra ngoài đường cong của khung
+export const segmentTrackClass = "flex rounded-[12px] bg-muted p-0.5";
 
 export function segmentItemClass(active: boolean) {
   return cn(

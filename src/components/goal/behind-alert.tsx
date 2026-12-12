@@ -45,7 +45,7 @@ export function BehindAlert({
     () => readHidden(today),
     () => true,
   );
-  // Trên màn Lộ trình thì mở bảng Đổi mục tiêu tại chỗ; ở trang chủ thì sang Lộ trình rồi mở bảng
+  // Trên trang Lộ trình (/progress) thì mở bảng Đổi mục tiêu tại chỗ; ở trang chủ thì sang đó rồi mở bảng
   const openSheet = useOptionalOpenGoalSheet();
 
   if (hidden) return null;
@@ -65,7 +65,7 @@ export function BehindAlert({
         {label}
       </Button>
     ) : (
-      <Link href={`/roadmap?goal=${mode}`} className={buttonVariants({ variant: "gray", size: "sm" })}>
+      <Link href={`/progress?goal=${mode}`} className={buttonVariants({ variant: "gray", size: "sm" })}>
         {label}
       </Link>
     );

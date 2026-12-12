@@ -4,49 +4,39 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ChevronRight, CircleCheck } from "lucide-react";
 import { PageTitle } from "@/components/app-shell/page-title";
-import { BehindAlert } from "@/components/goal/behind-alert";
-import { ChangeGoalButton, GoalChangeProvider, type GoalSheetMode } from "@/components/goal/goal-change";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getNextLesson } from "@/lib/lessons";
 import { loadAllLevelLessons, type LevelLessons, type RoadmapLesson } from "@/lib/lessons-data";
-import { catchUpPlan, paceLabel, shouldShowBehindAlert } from "@/lib/pace";
+import { remainingByLevel as computeRemaining } from "@/lib/goal-change-data";
+import { lessonsBehind } from "@/lib/pace";
 import { goalPace, loadLevelWordStats } from "@/lib/pace-data";
-import {
-  addDaysISO,
-  daysBetween,
-  goalSnapshot,
-  MAX_DAYS_BEFORE_EXAM,
-  planWeeks,
-  todayISO,
-  type GoalInput,
-  type LevelRemaining,
-} from "@/lib/plan";
+import { daysBetween, goalSnapshot, planWeeks, todayISO, type GoalInput } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Lộ trình · Kim Bảng" };
+export const metadata: Metadata = { title: "Kiến thức · Kim Bảng" };
 
-// Màn Lộ trình (Figma "05 · Lộ trình"): thẻ mục tiêu, tiến độ chung, các bài chưa học chia đều
-// theo tuần còn lại (plan.ts), gợi ý khi chậm lộ trình (BR16), bảng Đổi mục tiêu.
+// Trang Kiến thức (đường dẫn /roadmap; bố cục theo Figma "05 · Lộ trình"): thẻ tóm tắt số bài / số từ
+// cần học, các bài chưa học chia đều theo tuần còn lại (plan.ts). Mục tiêu, bảng Đổi mục tiêu và
+// gợi ý khi chậm lộ trình (BR16) nằm ở trang Lộ trình (/progress).
 // Không khóa bài: bài tiếp theo chỉ được đánh dấu "Học tiếp".
-export default function RoadmapPage({ searchParams }: PageProps<"/roadmap">) {
+export default function RoadmapPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <Suspense fallback={<div className="h-96 animate-pulse rounded-[20px] bg-card/60" aria-busy="true" aria-label="Đang tải" />}>
-        <RoadmapLoader searchParams={searchParams} />
+        <RoadmapLoader />
       </Suspense>
     </div>
   );
 }
 
-async function RoadmapLoader({ searchParams }: { searchParams: PageProps<"/roadmap">["searchParams"] }) {
+async function RoadmapLoader() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth?next=/roadmap");
 
   const supabase = await createClient();
-  const [params, goalResult, levelsResult, byLevel, wordStats] = await Promise.all([
-    searchParams,
+  const [goalResult, levelsResult, byLevel, wordStats] = await Promise.all([
     supabase
       .from("study_goals")
       .select("level_id, exam_date, daily_minutes, created_at")
@@ -70,22 +60,10 @@ async function RoadmapLoader({ searchParams }: { searchParams: PageProps<"/roadm
   }
 
   const today = todayISO();
-  const levels = levelsResult.data.map((l) => ({ id: l.id as number, name: l.name as string }));
-  const levelName = (id: number) => levels.find((l) => l.id === id)?.name ?? `HSK ${id}`;
-  const goalName = levelName(goal.level_id);
+  const goalName = levelsResult.data.find((l) => l.id === goal.level_id)?.name ?? `HSK ${goal.level_id}`;
   const current: GoalInput = { levelId: goal.level_id, examDate: goal.exam_date, dailyMinutes: goal.daily_minutes };
 
-  // Phần còn phải học của mỗi cấp: số từ chưa có trong bộ ôn tập (cùng cách đếm với BR23, src/lib/pace.ts)
-  // và số bài chưa hoàn thành. Cấp chưa nhập từ nào thì lấy số từ khai báo của cấp.
-  const remainingByLevel: Record<number, LevelRemaining> = {};
-  for (const level of levelsResult.data) {
-    const data = byLevel.get(level.id);
-    const words = wordStats[level.id];
-    remainingByLevel[level.id] = {
-      words: words && words.total > 0 ? Math.max(words.total - words.learned, 0) : Number(level.word_count ?? 0),
-      lessons: data ? data.lessons.filter((l) => !data.completedIds.has(l.id)).length : 0,
-    };
-  }
+  const remainingByLevel = computeRemaining(levelsResult.data, byLevel, wordStats);
 
   const data: LevelLessons<RoadmapLesson> = byLevel.get(goal.level_id) ?? {
     lessons: [],
@@ -94,68 +72,30 @@ async function RoadmapLoader({ searchParams }: { searchParams: PageProps<"/roadm
   };
   const snapshot = goalSnapshot(current, remainingByLevel[goal.level_id] ?? { words: 0, lessons: 0 }, today);
   const pace = goalPace(goal, wordStats, today);
-  const behind = pace.status === "behind" ? pace.days : 0;
   const next = getNextLesson(data.lessons, data.completedIds, goal.level_id);
   const done = data.lessons.filter((l) => data.completedIds.has(l.id));
   const left = data.lessons.filter((l) => !data.completedIds.has(l.id));
   const numberOf = new Map(data.lessons.map((l, i) => [l.id, i + 1]));
+  // Chậm lộ trình (BR23) thì báo số bài cần học bù; đúng hoặc vượt tiến độ thì không nhắc gì
+  const behindLessons = lessonsBehind(pace, left.map((l) => l.wordCount));
   const plan = planWeeks({ today, examDate: goal.exam_date, lessonCount: left.length });
-  const [, examMonth, examDay] = goal.exam_date.split("-");
-
-  // Gợi ý điền sẵn cho bảng Đổi mục tiêu khi chậm lộ trình (BR16)
-  const levelWords = wordStats[goal.level_id] ?? { total: 0, learned: 0 };
-  const catchUp = catchUpPlan({
-    today,
-    examDate: goal.exam_date,
-    dailyMinutes: goal.daily_minutes,
-    totalWords: levelWords.total,
-    learnedWords: levelWords.learned,
-  });
-  const postponedDate = minDate(addDaysISO(goal.exam_date, behind), addDaysISO(today, MAX_DAYS_BEFORE_EXAM));
-  const suggestions: Partial<Record<GoalSheetMode, { initial: Partial<GoalInput>; hint: string }>> = behind <= 0 ? {} : {
-    increase: {
-      initial: { dailyMinutes: catchUp.dailyMinutes },
-      hint:
-        `Bạn đang chậm ${behind} ngày (thiếu ${pace.expectedWords - pace.learnedWords} từ so với dự kiến). ` +
-        `Để học hết ${Math.max(levelWords.total - levelWords.learned, 0)} từ còn lại trước ngày thi ${examDay}/${examMonth}, ` +
-        `mỗi ngày cần khoảng ${catchUp.newWordsPerDay} từ mới. Đã chọn sẵn ${catchUp.dailyMinutes} phút mỗi ngày.`,
-    },
-    postpone: {
-      initial: { examDate: postponedDate },
-      hint: `Bạn đang chậm ${behind} ngày. Đã chọn sẵn ngày thi lùi lại ${behind} ngày; bạn có thể chọn ngày khác.`,
-    },
-  };
-  const goalParam = typeof params.goal === "string" ? params.goal : undefined;
-  const initialMode = goalParam === "increase" || goalParam === "postpone" || goalParam === "edit" ? goalParam : undefined;
-
   const examPassed = snapshot.daysLeft < 0;
-  const showAlert = shouldShowBehindAlert(pace) && !examPassed;
   const percentDone = data.lessons.length > 0 ? Math.round((done.length / data.lessons.length) * 100) : 0;
   const avgScore = average(done.map((l) => data.progress.get(l.id)?.bestScore ?? null));
 
   return (
-    <GoalChangeProvider
-      levels={levels}
-      current={current}
-      remainingByLevel={remainingByLevel}
-      today={today}
-      suggestions={suggestions}
-      initialMode={initialMode}
-    >
+    <>
       <PageTitle
-        eyebrow={`${goalName} · Thi ngày ${examDay}/${examMonth} · ${goal.daily_minutes} phút mỗi ngày`}
+        eyebrow={`${goalName} · Bài học theo lộ trình`}
         title={
           <>
             <span lang="zh-CN" className="font-hanzi">
-              计划
+              知识
             </span>{" "}
-            Lộ trình
+            Kiến thức
           </>
         }
-        actions={<ChangeGoalButton variant="tinted" />}
       />
-
-      {showAlert && <BehindAlert daysBehind={behind} today={today} nextLessonHref={next ? `/lessons/${next.lesson.id}` : null} />}
 
       {/* Thẻ mục tiêu */}
       <section aria-labelledby="goal-heading" className="flex flex-col gap-4 rounded-[20px] border border-line-card bg-card p-5 sm:p-6">
@@ -172,31 +112,28 @@ async function RoadmapLoader({ searchParams }: { searchParams: PageProps<"/roadm
                 </>
               )}
             </h2>
-            {!examPassed && (
+            {data.lessons.length > 0 && (
               <p className="text-subheadline text-muted-foreground">
-                Mỗi ngày ~ {snapshot.minutesNeeded} phút · {snapshot.newWordsPerDay} từ mới, bài học và ôn thẻ từ
+                Để thi đỗ {goalName}, bạn cần học <span className="tabular-nums">{data.lessons.length}</span> chủ đề
               </p>
             )}
           </div>
-          {!examPassed && (
-            <span
-              className={cn(
-                "rounded-full px-3 py-1 text-footnote font-semibold",
-                behind > 0 ? "bg-orange-fill text-orange" : "bg-secondary text-primary",
-              )}
-            >
-              {paceLabel(pace)}
-            </span>
-          )}
         </div>
 
         {data.lessons.length > 0 && <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3 text-subheadline">
             <span>
-              Đã xong <span className="font-semibold tabular-nums">{done.length}</span> / {data.lessons.length} bài
+              Đã xong{" "}
+              <span className={cn("font-semibold tabular-nums", behindLessons > 0 && "text-destructive")}>{done.length}</span> /{" "}
+              {data.lessons.length} bài
             </span>
             <span className="text-muted-foreground tabular-nums">{percentDone}%</span>
           </div>
+          {behindLessons > 0 && !examPassed && (
+            <p className="text-footnote font-semibold text-destructive">
+              Học chậm {behindLessons} bài so với lộ trình, cần học bù để đảm bảo thi đỗ
+            </p>
+          )}
           <div
             role="progressbar"
             aria-label={`Tiến độ bài học ${goalName}`}
@@ -210,14 +147,18 @@ async function RoadmapLoader({ searchParams }: { searchParams: PageProps<"/roadm
           </div>
           {left.length > 0 && (
             <p className="text-footnote text-muted-foreground">
-              Còn {remainingByLevel[goal.level_id]?.words ?? 0} từ và {left.length} bài học
+              Còn {left.length} bài học với {remainingByLevel[goal.level_id]?.words ?? 0} từ
             </p>
           )}
         </div>}
 
         {snapshot.tooManyWords && !examPassed && (
           <p className="rounded-xl bg-orange-fill px-4 py-3 text-subheadline text-orange">
-            Kế hoạch đang quá dày: {snapshot.newWordsPerDay} từ mới mỗi ngày. Bạn nên lùi ngày thi bằng nút Đổi mục tiêu.
+            Kế hoạch đang quá dày: {snapshot.newWordsPerDay} từ mới mỗi ngày. Bạn nên{" "}
+            <Link href="/progress?goal=edit" className="font-semibold underline underline-offset-2">
+              lùi ngày thi
+            </Link>
+            .
           </p>
         )}
       </section>
@@ -228,9 +169,6 @@ async function RoadmapLoader({ searchParams }: { searchParams: PageProps<"/roadm
           <h2 id="lessons-heading" className="text-title2">
             Bài học {goalName}
           </h2>
-          <span className="text-subheadline text-muted-foreground tabular-nums">
-            {done.length} / {data.lessons.length} bài đã xong
-          </span>
         </div>
 
         {data.lessons.length === 0 ? (
@@ -298,7 +236,7 @@ async function RoadmapLoader({ searchParams }: { searchParams: PageProps<"/roadm
           Bài học không bị khóa. Hệ thống gợi ý bài tiếp theo, bạn có thể học bất kỳ bài nào.
         </p>
       </section>
-    </GoalChangeProvider>
+    </>
   );
 }
 
@@ -399,10 +337,6 @@ function shortRange(start: string, end: string): string {
   const [, em, ed] = end.split("-");
   if (daysBetween(start, end) <= 0) return `${ed}/${em}`;
   return sm === em ? `${sd}–${ed}/${em}` : `${sd}/${sm}–${ed}/${em}`;
-}
-
-function minDate(a: string, b: string): string {
-  return a < b ? a : b;
 }
 
 function average(values: (number | null)[]): number | null {

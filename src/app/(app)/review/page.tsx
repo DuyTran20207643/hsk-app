@@ -164,7 +164,7 @@ async function ReviewLoader({ searchParams }: Pick<PageProps<"/review">, "search
         >
           <div className="flex flex-col">
             <h2 id="resume-heading" className="text-headline">
-              Tiếp tục phiên đang làm
+              Tiếp tục bài đang làm dở
             </h2>
             <p className="text-subheadline text-muted-foreground">
               {sessionLabel(inProgress.attempt_type, inProgress.config)}

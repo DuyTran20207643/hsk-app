@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { ProgressBar } from "@/components/ios/progress-bar";
 import { buttonVariants } from "@/components/ui/button";
 import type { Pace } from "@/lib/pace";
 import { paceLabel } from "@/lib/pace";
-import { READINESS_STATUS_LABEL, type Readiness, type ReadinessStatus } from "@/lib/readiness";
+import { READINESS_STATUS_LABEL, type ReadinessStatus } from "@/lib/readiness";
 import { cn } from "@/lib/utils";
-import { ReadinessRing } from "./readiness-ring";
 
-// Thẻ dùng chung cho trang Tiến độ (/progress) và trang chủ: Chỉ số sẵn sàng (BR22), Bám lộ trình (BR23),
-// Lịch sử thi thử.
+// Thẻ dùng chung cho trang Tiến độ (/progress) và trang chủ: nhãn Chỉ số sẵn sàng (BR22), Luyện đề,
+// Bám lộ trình (BR23), Lịch sử thi thử.
 
 const STATUS_TONE: Record<ReadinessStatus, string> = {
   ready: "bg-secondary text-primary",
@@ -26,28 +24,48 @@ export function ReadinessStatusChip({ status }: { status: ReadinessStatus }) {
   );
 }
 
-/** Khối nhỏ ở trang chủ: phần trăm tổng và nhãn trạng thái, bấm vào mở /progress */
-export function ReadinessSummaryCard({ readiness }: { readiness: Readiness | null }) {
+export type PracticeRow = {
+  key: string;
+  label: string;
+  done: number;
+  total: number;
+  href: string;
+};
+
+/**
+ * Trang chủ: Luyện đề. Mỗi dòng là một kỹ năng (đề luyện = 10 câu một dạng câu) hoặc đề thi thử,
+ * kèm số đề đã hoàn thành / tổng số đề, và nút "Làm đề" dẫn tới đúng phần trên trang Ôn tập / Thi thử.
+ */
+export function PracticeOverviewCard({ rows }: { rows: PracticeRow[] | null }) {
   return (
-    <Link
-      href="/progress"
-      aria-labelledby="readiness-summary-heading"
-      className="flex items-center gap-4 rounded-[20px] border border-line-card bg-card p-5 outline-none transition-colors hover:bg-card/80 focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      <ReadinessRing percent={readiness?.percent ?? null} size={84} />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span id="readiness-summary-heading" className="text-headline">
-          Chỉ số sẵn sàng
-        </span>
-        {readiness ? (
-          <ReadinessStatusChip status={readiness.status} />
-        ) : (
-          <span className="text-subheadline text-muted-foreground">Chưa tải được kết quả</span>
-        )}
-        <span className="text-footnote text-muted-foreground">Tính trên câu trả lời 30 ngày gần nhất</span>
-      </span>
-      <ChevronRight className="size-5 shrink-0 text-input" aria-hidden />
-    </Link>
+    <section aria-labelledby="practice-overview-heading" className="flex flex-col gap-2 rounded-[20px] border border-line-card bg-card p-5">
+      <h2 id="practice-overview-heading" className="text-headline">
+        Luyện đề
+      </h2>
+      {rows ? (
+        <ul className="flex flex-col">
+          {rows.map((row) => (
+            <li key={row.key} className="flex min-h-11 items-center gap-3 border-b border-border last:border-b-0">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body">{row.label}</span>
+              </span>
+              <span className="text-subheadline text-muted-foreground tabular-nums">
+                {row.total > 0 ? `${row.done} / ${row.total} đề` : "Chưa có đề"}
+              </span>
+              <Link
+                href={row.href}
+                aria-label={`Làm đề: ${row.label}`}
+                className={cn(buttonVariants({ variant: "plain", size: "sm" }), "-mr-[18px]")}
+              >
+                Làm đề
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-subheadline text-muted-foreground">Chưa tải được số đề đã làm.</p>
+      )}
+    </section>
   );
 }
 
@@ -85,7 +103,7 @@ export function PaceCard({ pace, headingLevel = "h2" }: { pace: Pace | null; hea
         <p className="text-subheadline text-muted-foreground">Chưa tải được số từ đã học.</p>
       )}
       <Link href="/roadmap" className={cn(buttonVariants({ variant: "gray", size: "sm" }), "mt-auto w-fit")}>
-        Xem lộ trình
+        Xem bài học
       </Link>
     </section>
   );

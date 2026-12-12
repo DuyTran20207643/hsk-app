@@ -82,7 +82,7 @@ export function TypePracticeList({ level, sections }: { level: number; sections:
       <input type="hidden" name="level" value={level} />
       <FormError state={state} />
       {sections.map((section) => (
-        <section key={section.title} id={section.id} className="flex scroll-mt-24 flex-col">
+        <section key={section.title} id={section.id} className="flex scroll-mt-32 flex-col">
           <h3 className="mb-1.5 px-4 text-footnote font-semibold tracking-wide text-muted-foreground uppercase">
             {section.title}
           </h3>

@@ -20,7 +20,7 @@ export function GoalChangeProvider({
   ...sheet
 }: Omit<GoalSheetProps, "open" | "onOpenChange" | "initial" | "hint"> & {
   children: React.ReactNode;
-  /** Mở sẵn bảng khi vào trang (từ trang chủ: /roadmap?goal=increase) */
+  /** Mở sẵn bảng khi vào trang (từ trang chủ: /progress?goal=increase) */
   initialMode?: GoalSheetMode;
   suggestions: Partial<Record<GoalSheetMode, Suggestion>>;
 }) {

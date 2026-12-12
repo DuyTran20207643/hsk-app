@@ -6,34 +6,42 @@ import { PageTitle } from "@/components/app-shell/page-title";
 import { ProgressBar } from "@/components/ios/progress-bar";
 import { MockExamHistory, PaceCard, ReadinessStatusChip, type MockExamResult } from "@/components/progress/progress-cards";
 import { ReadinessRing } from "@/components/progress/readiness-ring";
+import { BehindAlert } from "@/components/goal/behind-alert";
+import { ChangeGoalButton, GoalChangeProvider } from "@/components/goal/goal-change";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
+import { goalSuggestions, remainingByLevel } from "@/lib/goal-change-data";
+import { getNextLesson } from "@/lib/lessons";
+import { loadAllLevelLessons } from "@/lib/lessons-data";
+import { shouldShowBehindAlert } from "@/lib/pace";
 import { goalPace, loadLevelWordStats } from "@/lib/pace-data";
-import { todayISO } from "@/lib/plan";
+import { daysBetween, todayISO } from "@/lib/plan";
 import { computeReadiness, MIN_SKILL_ANSWERS, READINESS_SKILL_LABEL, READY_PERCENT } from "@/lib/readiness";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { analyzeWeaknesses, loadAnswerRecords, MIN_ANSWERS_FOR_ANALYSIS, percent } from "@/lib/weakness";
 import { WeakGrammarList, type WeakGrammarRow } from "./weak-grammar-list";
 
-export const metadata: Metadata = { title: "Tiến độ · Kim Bảng" };
+export const metadata: Metadata = { title: "Lộ trình · Kim Bảng" };
 
 /** Số điểm ngữ pháp yếu hiện tối đa */
 const MAX_WEAK_GRAMMAR = 5;
 
-// Trang Tiến độ (mockup docs/mockups/11-tien-do.png): Chỉ số sẵn sàng (BR22), Từ vựng theo cấp,
+// Trang Lộ trình (đường dẫn /progress; bố cục theo mockup docs/mockups/11-tien-do.png): mục tiêu và
+// bảng Đổi mục tiêu, gợi ý khi chậm lộ trình (BR16), Chỉ số sẵn sàng (BR22), Từ vựng theo cấp,
 // Bám lộ trình (BR23), Điểm thi thử (chỉ hiện khi đã thi), Ngữ pháp yếu. Mọi số liệu tính ở máy chủ.
-export default function ProgressPage() {
+// Danh sách bài học theo tuần ở trang Kiến thức (/roadmap).
+export default function ProgressPage({ searchParams }: PageProps<"/progress">) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <Suspense fallback={<div className="h-96 animate-pulse rounded-[20px] bg-card/60" aria-busy="true" aria-label="Đang tải" />}>
-        <ProgressLoader />
+        <ProgressLoader searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function ProgressLoader() {
+async function ProgressLoader({ searchParams }: { searchParams: PageProps<"/progress">["searchParams"] }) {
   const user = await getCurrentUser();
   if (!user) redirect("/auth?next=/progress");
 
@@ -42,14 +50,15 @@ async function ProgressLoader() {
   const today = todayISO(now);
 
   // Lọc user_id rõ ràng ở mọi bảng: quản trị viên được RLS cho đọc dữ liệu của mọi người
-  const [goalResult, levelsResult, records, wordStats, examsResult] = await Promise.all([
+  const [params, goalResult, levelsResult, records, wordStats, examsResult, byLevel] = await Promise.all([
+    searchParams,
     supabase
       .from("study_goals")
       .select("level_id, exam_date, daily_minutes, created_at")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .maybeSingle(),
-    supabase.from("hsk_levels").select("id, name, max_score, pass_score").order("id"),
+    supabase.from("hsk_levels").select("id, name, word_count, max_score, pass_score").order("id"),
     loadAnswerRecords(supabase, user.id, now),
     loadLevelWordStats(supabase, user.id),
     supabase
@@ -60,6 +69,7 @@ async function ProgressLoader() {
       .eq("status", "submitted")
       .order("submitted_at", { ascending: false })
       .limit(10),
+    loadAllLevelLessons(supabase, user.id),
   ]);
   const goal = goalResult.data;
   if (!goal && !goalResult.error) redirect("/onboarding");
@@ -80,6 +90,18 @@ async function ProgressLoader() {
   // BR22, BR23
   const readiness = records ? computeReadiness(records, goal.level_id, now) : null;
   const pace = wordStats ? goalPace(goal, wordStats, today) : null;
+  const [, examMonth, examDay] = goal.exam_date.split("-");
+
+  // Bảng Đổi mục tiêu và gợi ý khi chậm lộ trình (BR16). Thiếu số liệu bài / từ thì vẫn đổi được mục tiêu,
+  // chỉ không có phần so sánh số bài, số từ còn lại.
+  const remaining = byLevel && wordStats ? remainingByLevel(levels, byLevel, wordStats) : {};
+  const suggestions = pace && wordStats ? goalSuggestions(goal, pace, wordStats, today) : {};
+  const goalParam = typeof params.goal === "string" ? params.goal : undefined;
+  const initialMode = goalParam === "increase" || goalParam === "postpone" || goalParam === "edit" ? goalParam : undefined;
+  const behind = pace?.status === "behind" ? pace.days : 0;
+  const showAlert = pace !== null && shouldShowBehindAlert(pace) && daysBetween(today, goal.exam_date) >= 0;
+  const goalLessons = byLevel?.get(goal.level_id);
+  const next = goalLessons ? getNextLesson(goalLessons.lessons, goalLessons.completedIds, goal.level_id) : null;
 
   // Ngữ pháp yếu: điểm yếu kiểu ngữ pháp (BR10) nặng nhất, để "Ôn ngay" mở được phiên Ôn điểm yếu
   const report = records ? analyzeWeaknesses(records, goal.level_id, now) : null;
@@ -111,18 +133,29 @@ async function ProgressLoader() {
     });
 
   return (
-    <>
+    <GoalChangeProvider
+      levels={levels.map((l) => ({ id: l.id, name: l.name }))}
+      current={{ levelId: goal.level_id, examDate: goal.exam_date, dailyMinutes: goal.daily_minutes }}
+      remainingByLevel={remaining}
+      today={today}
+      suggestions={suggestions}
+      initialMode={initialMode}
+    >
       <PageTitle
-        eyebrow={`${goalName} · Cập nhật sau mỗi bài làm`}
+        eyebrow={`${goalName} · Thi ngày ${examDay}/${examMonth} · ${goal.daily_minutes} phút mỗi ngày`}
         title={
           <>
             <span lang="zh-CN" className="font-hanzi">
-              进度
+              计划
             </span>{" "}
-            Tiến độ
+            Lộ trình
           </>
         }
+        subtitle="Sẵn sàng đi thi khi hoàn thành lộ trình học"
+        actions={<ChangeGoalButton variant="tinted" />}
       />
+
+      {showAlert && <BehindAlert daysBehind={behind} today={today} nextLessonHref={next ? `/lessons/${next.lesson.id}` : null} />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Chỉ số sẵn sàng */}
@@ -251,7 +284,7 @@ async function ProgressLoader() {
           </p>
         )}
       </section>
-    </>
+    </GoalChangeProvider>
   );
 }
 

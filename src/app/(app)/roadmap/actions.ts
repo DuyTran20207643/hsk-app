@@ -61,6 +61,7 @@ export async function changeStudyGoal(input: { levelId: number; examDate: string
   }
 
   revalidatePath("/roadmap");
+  revalidatePath("/progress");
   revalidatePath("/home");
   revalidatePath("/lessons");
   return { ok: true };

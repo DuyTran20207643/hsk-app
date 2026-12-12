@@ -56,3 +56,36 @@ export function goalPace(
     learnedWords: level.learned,
   });
 }
+
+/**
+ * Số từ mới đã học hôm nay ở cấp mục tiêu: số từ của các bài học hoàn thành từ đầu ngày (giờ Việt Nam).
+ * Bảng srs_cards không lưu ngày thêm thẻ nên đếm qua bài học (BR21 thêm từ của bài vào bộ ôn tập).
+ * null khi lỗi tải (đã ghi log).
+ */
+export async function countWordsLearnedToday(
+  supabase: Supabase,
+  userId: string,
+  levelId: number,
+  today: string,
+): Promise<number | null> {
+  const { data, error } = await supabase
+    .from("lesson_progress")
+    .select("lessons!inner(level_id, lesson_items(count))")
+    .eq("user_id", userId)
+    .eq("status", "completed")
+    .gte("completed_at", `${today}T00:00:00+07:00`)
+    .eq("lessons.level_id", levelId)
+    .eq("lessons.lesson_items.item_type", "word")
+    .limit(200);
+  if (error) {
+    console.error("[pace] Không đếm được từ học hôm nay:", error);
+    return null;
+  }
+  let total = 0;
+  for (const row of data ?? []) {
+    const lesson = row.lessons as unknown as { lesson_items: { count: number }[] } | { lesson_items: { count: number }[] }[];
+    const items = Array.isArray(lesson) ? lesson[0]?.lesson_items : lesson?.lesson_items;
+    total += Number(items?.[0]?.count ?? 0);
+  }
+  return total;
+}

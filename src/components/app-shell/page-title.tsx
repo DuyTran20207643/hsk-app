@@ -1,12 +1,14 @@
 // Tiêu đề trang kiểu iOS: dòng phụ viết hoa nhỏ + tiêu đề lớn (large title).
-// Có thể thêm nút ở bên phải (actions).
+// Có thể thêm dòng mô tả dưới tiêu đề (subtitle) và nút ở bên phải (actions).
 export function PageTitle({
   eyebrow,
   title,
+  subtitle,
   actions,
 }: {
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
+  subtitle?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
   return (
@@ -18,6 +20,7 @@ export function PageTitle({
           </p>
         )}
         <h1 className="text-large-title">{title}</h1>
+        {subtitle && <p className="mt-1 text-subheadline text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
